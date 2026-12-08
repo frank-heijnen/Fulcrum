@@ -1,0 +1,656 @@
+\section{Building the model methodology} \label{sec:model}
+% \subsection{Base case (Markowitz)}
+% To get a sense of how the eventual optimization of the overlay strategy may look like, a base case is constructed. This entails optimizing the overlay instrument mix for one representative cohort in a stylized LDI-portfolio, such that over time the protection return is earned. The investment universe consists out of cash (held in a money market fund), one government bond (Dutch) and a receiver interest rate swap. The required protection return is determined on the basis of the Dutch Central Bank's term structure of interest rates (\textit{rente termijn structuur, RTS}), for which the EURIBOR 6M-swapcurve can be used. For now, risky assets are neglected\\
+
+% \noindent Note that the protection return is not known in advance, it is determined by the change in the RTS over a period. Therefore the task of the overlay is to replicate the protection return in every interest rate scenario. The base case will construct an optimal portfolio based on historic data.\\
+
+% \noindent Cash and bonds are instruments that require capital, as opposed to swaps which require no capital (excluding the initial premium paid) but generate margin calls when interest rates move. Bonds earn a spread over the swap curve, but introduce spread risk relative to the RTS. This also holds for government bonds: although Dutch government bonds are deemed free of default risk, their swap spread fluctuates with liquidity and supply and demand. Swaps track the RTS closely, but require collateral like cash, which earns less than the short-term interest rate.\\
+
+% \noindent The difference between the return realized by the overlay and the theoretical protection return is defined as the mismatch return. Looking back over historic data, one instrument mix yields one mismatch return. Simulating one instrument mix over numerous future interest rate paths, yields an average mismatch return and corresponding standard deviation (i.e. tracking error, the typical deviation between realized and theoretical protection return). Hence, an optimization problem can be constructed, where the (tentative) objective signals the desire to end up with a positive mismatch (contributing to residual return) for an as low as possible tracking error.
+
+% \subsubsection*{Optimization problem}
+% The hypothetical cohort consists out of $1$ participant of age $40$. Since age $25$ the person contributed to the pension portfolio and will do so until age $68$, after which their entitlements will be paid out until the age of $100$. Therefore, the cash-flow matrix has dimension $\mathbb{R}^{1 \text{x} 75*12}$, i.e. amount of participants and time periods.\\
+% The vector $\mathbf{c}$ contains the expected pension payments of the cohort per period (i.e. the entitlements of all participants summed per period and weighted by their survival probabilities), with $c_{t+1}$ the payment made during period $t+1$.\\
+
+% \noindent An overlay portfolio consists out of $n$ hedge instruments out of an eligible set: $x \in \mathcal{X}^n$. Specifically for the base case the vector of overlay holdings is defined as: $x = [x_C, x_B, x_S]$ denoting cash, bond and swap holdings respectively. Subsequently a "Markowitz-like" optimization problem for one cohort can be constructed:
+
+% \begin{equation}
+% \begin{aligned}
+% \max_{x} \quad
+% & \underbrace{\mathbb{E}_t
+%     \left[R_{\mathrm{mismatch}}(x)\right]}
+%     _{\text{Expected mismatch return}}
+%   - \underbrace{\lambda * \mathrm{Var}_t[R_{\mathrm{mismatch}}(x)]}
+%     _{\text{Tracking error penalty}} && \text{(Objective to maximize
+% mismatch and penalizing risk)}
+% \\[8pt]
+% \text{subject to} \quad
+% & C(x) \leq B,
+% && \text{(Budget constraint)}
+% \\[4pt]
+% & h_{\min} \leq h(x) \leq h_{\max},
+% && \text{(Hedge ratio constraint)}
+% \\[4pt]
+% & M(x) \leq M_{\max},
+% && \text{(Collateral constraint)}
+% \\[4pt]
+% & S(x) \leq S_{\max},
+% && \text{(Spread limit)}
+% \\[4pt]
+% & x \in \mathcal{X} = [x_C, x_B, x_S]
+% && \text{(Range of eligible hedge positions)}
+% \\[8pt]
+% \text{with} \quad
+% & R_{\mathrm{mismatch}}(x) = R_{\mathrm{overlay}}(x) - R^{\mathrm{L}} \text{ for } t \in T
+% && \text{(Mismatch return)}
+% \end{aligned}
+% \end{equation}
+
+% \noindent The overlay return and protection return can be defined as follows.
+% \begin{align}
+%     R^{L}_{t+1} &= \frac{V^{L}_{t+1}\left(\mathbf{c};\,\mathrm{RTS}_{t+1}\right) + c_{t+1}}{V^{L}_{t}\left(\mathbf{c};\,\mathrm{RTS}_{t}\right)} - 1, \label{eq:protection_return} \\[8pt]
+%     R_{\text{overlay},t+1}(x) &= \frac{V^{O}_{t+1}(x) + CF_{t \to t+1}(x) - V^{O}_{t}(x)}{A_t}, \label{eq:overlay_return}
+% \end{align}
+% where the value of the liability is determined based on the RTS of DNB
+% \begin{equation}
+%     V^{L}_{t}\left(\mathbf{c};\,\mathrm{RTS}_{t}\right) = \sum_{k \geq 1} \frac{c_{t+k}}{\left(1 + z_t(k)\right)^{k}}. \label{eq:liability_value}
+% \end{equation}
+% $R^{L}_{t+1}$ denotes the protection return, i.e. the required return based on RTS such that expected pension payments of the cohort between $t$ and $t+1$ remain neutral relative to rate fluctuations, and $R_{\text{overlay},t+1}(x)$ denotes the
+% return of the overlay portfolio with holdings $x$ over the same period.  Furthermore, $V^{L}_{t}(\mathbf{c};\,\mathrm{RTS}_{t})$ is the value at time $t$ of the remaining payments when discounted with the term structure of interest
+% rates published by DNB ($\mathrm{RTS}_{t}$), in which $z_t(k)$ denotes the zero coupon rate for a maturity
+% of $k$ years. Correspondingly, $V^{O}_{t}(x)$ denotes the market value of the overlay holdings
+% (cash, bonds and swaps) at time $t$, $CF_{t \to t+1}(x)$ the cash flows received on these holdings
+% during the period (e.g. coupons, swap payments and interest on cash) and $A_t$ the capital
+% earmarked for protection at time $t$. Since the overlay return is expressed per unit of protected
+% capital, it can be compared directly with the protection return in the mismatch return.\\
+
+
+
+% \noindent The Variance term could be a downside risk measure, since not being able to deliver the protection return is harmful for pension fund policy, whereas exceeding it benefits the residual return.
+
+In order to gain quantitative insight into the life-cycle investment strategy of a pension fund in LDI-setting, the research question of Section~\ref{sec:pd_rq} is translated into a stochastic optimization problem. The goal is to optimize the interest rate overlay instrument mix for one representative cohort (or individual, used interchangeably) in a stylized LDI-portfolio, such that over time the protection return is earned. This means that the risky-asset policy and protection level per cohort are taken as given (Section~\ref{sec:intro}). The overlay universe consists out of the instruments of Section~\ref{sec:instruments}: cash held in a money market fund, a (government) bond and a receiver interest rate swap based on the 6-month Euribor curve. \\
+% The required protection return is determined on the basis of the Dutch Central Bank's term structure of interest rates.
+
+\noindent The life-cycle model is constructed step by step, yielding both the derivation of mathematical definitions and economic intuition. Subsequently, two cases of the model are distinguished: a base case that is solved analytically with the Hamilton-Jacobi-Bellman approach of Section~\ref{sec:lit_hjb}, and a general case that is solved with the numerical methods of Section~\ref{sec:lit_numerical}. The chapter closes with a data section pertaining to a case study of swap spreads, an empirical estimation of the cash drag, the parameter settings and a visualization of the stochastic processes. Enjoy the ride.
+
+\subsection{Merton's life-cycle model extended with mismatch risk} \label{sec:modelintro}
+
+\noindent The life-cycle problem is defined in the continuous-time portfolio framework of \citet{merton1969, merton1971}, with two main adjustments. First, the cohort's capital is measured in units of pension entitlement instead of euros, i.e. the price of a pension benefit serves as numéraire (Definition~\ref{def:numeraire}). In these units, the theoretical protection return plays the role of the risk-free asset\footnote{This is the standard argument that the risk-free asset (in nominal terms) of a long-term investor is the asset that matches its liability \citep{SharpeTint1990, bovenberg2014}. Therefore, if maturity equals investment horizon, "default-free" government or zero-coupon bonds are often seen as the risk-free asset (pull-to-par effect).}: capital that earns the full protection return can buy the same pension benefit; cash, measured in a currency, is risky in terms of pension entitlement, since if rates fall the same pension becomes more expensive. Contrary to the risk-free asset in the Merton model (risk-free instantaneous bank account), the protection return is not directly investable. Its closest replication with cash and receiver swaps falls short by the cash drag (Section~\ref{sec:lit_pricing}). Second, next to equity risk, mismatch risk enters as a second source of risk that is rewarded, since LDI-manager takes deliberate spread risk in the expectation of earning the spread and compensating the cash drag. \\
+
+\noindent In subsequent sections, time $t$ is measured in years since the individual joined the pension scheme. The individual retires at time $T$ and dies at time $\bar T$, i.e. death is treated as deterministic (e.g. joining at age 25, retiring at age 68 and dying at age 88 gives $T = 43$ and $\bar T = 63$, see Section~\ref{sec:data}). Hence, the individual's life-cycle consists out of an accumulation phase $[0, T)$, in which the pension capital is invested and no benefit is paid, and a payout phase $[T, \bar T]$ in which a yearly benefit is paid out. Income and human capital dynamics, often used in life-cycle modeling, are currently neglected. No premiums are paid throughout the accumulation phase and initial entitlement is normalized to 1.  The model is built up in the following steps: the annuity factor and protection return, the pension entitlement, the mismatch return and spread dynamics, the entitlement dynamics, and finally the optimization objective and constraints.
+
+\subsubsection{Annuity factor and protection return} 
+\label{sec:annuity}
+This extensive subsection derives the dynamics of a pension benefit, i.e. the annuity factor, under the Ho-Lee model of Definition~\ref{def:holee}. These dynamics yield the mathematical expression for the protection return and set the base for the final constructed stochastic model. 
+
+\paragraph{Annuity factor} The annuity factor $a_t$ is the price at time $t$ of a benefit of one euro per year, paid at the start of each year from retirement until death. Hence, it can be seen as a portfolio of zero-coupon bonds, one for each remaining payment date:
+\begin{equation}
+    a_t = \sum_{j \in \mathcal{J}_t} Z_t(u_j), \qquad u_j \in \{T, T+1, \dots, \bar T - 1\}, \qquad \mathcal{J}_t = \{\, j : u_j \geq t \,\},
+    \label{eq:annuity}
+\end{equation}
+where $u_j$ are the payment dates, $\mathcal{J}_t$ is the set of payments still to come and $Z_t(u_j)$ is the price of a $u_j$-bond on the DNB RTS. In general, every bond is weighted by a survival probability. i.e. that the cohort survives until $u_j$. Since death is deterministic, these probabilities equal one and are therefore omitted. The bond prices follow from the RTS:
+\begin{equation*}
+    Z_t(u) = \big(1 + z_t(u-t)\big)^{-(u-t)} = e^{-(u-t)\,R_t(u)},
+\end{equation*}
+with $z_t(k)$ the annually compounded $k$-year zero rate published by DNB and $R_t(u) = \ln\big(1 + z_t(u-t)\big)$ the corresponding continuously compounded spot rate. If rates fall, the discount factors increase and hence $a_t$ increases, i.e. the same benefit becomes more expensive.
+
+\paragraph{Term structure}
+The RTS is assumed to move only by parallel shifts, i.e.\ the whole yield curve shifts by the same amount. This is the defining property of the Ho-Lee model (Definition~\ref{def:holee}).\\ The model is stated under $\mathbb{Q}$ because (bond) prices are computed under $\mathbb{Q}$: by risk-neutral valuation, equation \eqref{eq:riskneutralpricing} with payoff $Z_u(u) = 1$ and money market account $M_t$ of \eqref{eq:mmf}, the price of a $u$-bond equals \citep[Ch.~4]{VRM}
+\begin{equation}
+\label{eq:zcbvrm}
+Z_t(u) = \mathbb{E}^{\mathbb{Q}}_t\!\left[\frac{M_t}{M_u}\, Z_u(u)\right]
+       = \mathbb{E}^{\mathbb{Q}}_t\!\left[\frac{M_t}{M_u}\right]
+       = \mathbb{E}^{\mathbb{Q}}_t\!\left[e^{-\int_t^u r_s\,ds}\right]
+\end{equation}
+Working out this expectation under $\mathbb{Q}$ yields $u$-bond dynamics. Start with integrating the short-rate dynamics from $t$ to $s \geq t$, this gives
+$r_s = r_t + \int_t^s \theta(v)\,dv + \sigma_r\big(W^{\mathbb{Q}}_s - W^{\mathbb{Q}}_t\big)$, and integrating once more from $t$ to $u$ (for the exponent in the equation above) yields
+\begin{equation*}
+\int_t^u r_s\,ds = (u-t)\,r_t + \int_t^u\!\!\int_t^s \theta(v)\,dv\,ds
++ \sigma_r \int_t^u \big(W^{\mathbb{Q}}_s - W^{\mathbb{Q}}_t\big)\,ds 
+\end{equation*}
+since $r_t$ is known at time $t$ and constant in $s$, the second term is deterministic, and the third is normally distributed with mean zero and variance $\tfrac{1}{3}\sigma_r^2 (u-t)^3$, and independent of the information at time $t$. See the proof below.
+
+\begin{proof}
+Write $X_s := W^{\mathbb{Q}}_s - W^{\mathbb{Q}}_t$ for $s \in [t,u]$. Each $X_s$ is a Brownian increment, i.e.\ $X_s \sim \mathcal{N}(0, s-t)$, independent of the information at time $t$. Then, the integral $\int_t^u X_s\,ds$ is a limit of sums of normal variables and is therefore normally distributed, with mean $\int_t^u \mathbb{E}[X_s]\,ds = 0$.\\
+
+\noindent For its variance, note that for $t \leq s \leq v \leq u$ the increment $X_v = X_s + \big(W^{\mathbb{Q}}_v - W^{\mathbb{Q}}_s\big)$ consists of $X_s$ and an independent increment, such that
+\begin{equation*}
+    \mathrm{Cov}(X_s, X_v) = \mathrm{Var}(X_s) + 0 = s - t = \min(s,v) - t
+\end{equation*}
+and by symmetry this holds for all $s, v \in [t,u]$. The variance of the integral then follows in three steps: (i) analogous to $\mathrm{Var}\big(\sum_i X_i\big) = \sum_i \sum_j \mathrm{Cov}(X_i, X_j)$, the variance of the integral equals the double integral of the covariances; (ii) substitute $a = s - t$, $b = v - t$ and $\tau = u - t$; and (iii) split the inner integral at $a = b$, i.e.\ $\int_0^\tau \min(a,b)\,da = \int_0^b a\,da + \int_b^\tau b\,da$. This gives
+\begin{align*}
+    \mathrm{Var}\Big(\int_t^u X_s\,ds\Big)
+    &= \int_t^u \!\! \int_t^u \mathrm{Cov}(X_s, X_v)\,ds\,dv
+    = \int_0^\tau \!\! \int_0^\tau \min(a,b)\,da\,db \\
+    &= \int_0^\tau \Big(\frac{b^2}{2} + b\,(\tau - b)\Big)\,db
+    = \frac{\tau^3}{3} \qedhere
+\end{align*}
+\end{proof}
+
+\noindent Multiplying by $\sigma_r^2$ gives $\mathrm{Var}\big(\sigma_r \int_t^u X_s\,ds\big) = \tfrac{1}{3}\,\sigma_r^2\,(u-t)^3$. Taking the first two terms out of the expectation and using
+$\mathbb{E}[e^{X}] = e^{\mathbb{E}[X] + \frac{1}{2}\mathrm{Var}(X)}$ for normal $X$, here applied to
+minus the third term, gives
+\begin{equation}\label{eq:zcbprice}
+Z_t(u) = \exp\{A(t,u) - (u-t)\,r_t\},
+\end{equation}
+with deterministic
+\begin{equation*}
+A(t,u) = -\int_t^u \!\! \int_t^s \theta(v)\,dv\,ds
++ \tfrac{1}{2}\,\mathrm{Var}\Big(\sigma_r \int_t^u \big(W^{\mathbb{Q}}_s - W^{\mathbb{Q}}_t\big)\,ds\Big)
+= -\int_t^u \!\! \int_t^s \theta(v)\,dv\,ds + \tfrac{1}{6}\,\sigma_r^2\,(u-t)^3
+\end{equation*}
+Hence, under the Ho-Lee model every spot rate $R_t(u) = -\ln Z_t(u)/(u-t) = r_t - A(t,u)/(u-t)$
+moves one-for-one with $r_t$, i.e.\ the curve indeed shifts in parallel!
+
+\paragraph{Bond dynamics}
+The dynamics of the bond price are derived by applying Itô's lemma \eqref{eq:ito} to the bond
+price formula \eqref{eq:zcbprice}. Under $\mathbb{Q}$, the short rate is an Itô process of the form
+$dX_t = \mu(t, X_t)\,dt + \sigma(t, X_t)\,dW_t$, with $X_t = r_t$, drift $\mu(t, r_t) = \theta(t)$ and
+diffusion $\sigma(t, r_t) = \sigma_r$. The bond price is a function of time and the short rate,
+i.e.\ $Z_t(u) = f(t, r_t)$ with $f(t, r) = \exp\{A(t,u) - (u-t)\,r\}$ and $A(t,u)$ as in
+(\ref{eq:zcbprice}). Itô's lemma gives
+\begin{equation*}
+df(t, r_t) = \left[\frac{\partial f}{\partial t} + \frac{\partial f}{\partial r}\,\theta(t)
++ \frac{1}{2}\,\frac{\partial^2 f}{\partial r^2}\,\sigma_r^2\right] dt
++ \frac{\partial f}{\partial r}\,\sigma_r\, dW^{\mathbb{Q}}_t
+\end{equation*}
+The partial derivatives with respect to the short rate follow directly from the exponential form:
+\begin{equation*}
+\frac{\partial f}{\partial r} = -(u-t)\,Z_t(u), \qquad
+\frac{\partial^2 f}{\partial r^2} = (u-t)^2\,Z_t(u).
+\end{equation*}
+The derivative with respect to time is more complicated and contains two parts, since both $A(t,u)$ and the term $-(u-t)\,r$ depend on $t$.
+The latter gives $\frac{\partial}{\partial t}\big[-(u-t)\,r\big] = r$. For the derivative of $A(t,u)$ see the proof below, as it again contains two terms and a mathematical trick is needed.
+
+\begin{proof}
+For the first term of $A(t,u)$,
+write $g(t,s) := \int_t^s \theta(v)\,dv$, such that $g(t,t) = 0$ and
+$\partial g(t,s)/\partial t = -\theta(t)$ by the \textit{fundamental theorem of calculus}. The \textit{Leibniz rule} for an integral with a lower limit (and integrand) that depends on $t$ then gives
+\begin{equation*}
+\frac{\partial}{\partial t} \int_t^u g(t,s)\,ds
+= -g(t,t) + \int_t^u \frac{\partial g(t,s)}{\partial t}\,ds
+= -(u-t)\,\theta(t)
+\end{equation*}
+For the second term of $A(t,u)$, the chain rule gives
+$\frac{\partial}{\partial t}\big[\tfrac{1}{6}\,\sigma_r^2\,(u-t)^3\big] = -\tfrac{1}{2}\,\sigma_r^2\,(u-t)^2$.
+Hence
+\begin{equation*}
+\frac{\partial A(t,u)}{\partial t} = (u-t)\,\theta(t) - \tfrac{1}{2}\,\sigma_r^2\,(u-t)^2 \Rightarrow
+\frac{\partial f}{\partial t} = \left[(u-t)\,\theta(t) - \tfrac{1}{2}\,\sigma_r^2\,(u-t)^2 + r_t\right] Z_t(u)
+\end{equation*}
+\end{proof}
+
+\noindent Substituting the partial derivatives into Itô's lemma and dividing by $Z_t(u)$ yields
+\begin{align*}
+\frac{dZ_t(u)}{Z_t(u)}
+&= \Big[\underbrace{(u-t)\,\theta(t) - \tfrac{1}{2}\,\sigma_r^2\,(u-t)^2 + r_t}_{\partial f/\partial t \,/\, Z_t(u)}
+   \;\underbrace{-\,(u-t)\,\theta(t)}_{\frac{\partial f}{\partial r}\theta(t) \,/\, Z_t(u)}
+   \;\underbrace{+\,\tfrac{1}{2}\,(u-t)^2\,\sigma_r^2}_{\frac{1}{2}\frac{\partial^2 f}{\partial r^2}\sigma_r^2 \,/\, Z_t(u)}\Big]\,dt
+   - (u-t)\,\sigma_r\, dW^{\mathbb{Q}}_t \\
+&= r_t\,dt - (u-t)\,\sigma_r\, dW^{\mathbb{Q}}_t
+\end{align*}
+The drift terms with $\theta(t)$ and $\sigma_r^2$ cancel beautifully, such that every bond earns the short rate in expectation under $\mathbb{Q}$. This is as it should be, since the discounted bond price
+$Z_t(u)/M_t = \mathbb{E}^{\mathbb{Q}}_t[1/M_u]$ is a $\mathbb{Q}$-martingale (Definition~\ref{def:riskneutral}). \\
+
+\noindent However, the returns the cohort actually earns are measured under the real-world measure $\mathbb{P}$ (Section~\ref{sec:lit_pricing}). By
+Girsanov's theorem \eqref{eq:girsanov}, with a constant market price of interest rate risk $\lambda_r$,
+$dW^{\mathbb{Q}}_t = \lambda_r\,dt + dW^r_t$, where $W^r_t$ is a standard Brownian motion under
+$\mathbb{P}$. Substituting gives
+\begin{equation}\label{eq:zcb}
+\frac{dZ_t(u)}{Z_t(u)} = r_t\,dt - (u-t)\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big)
+\end{equation}
+A bond's return in excess of the short rate is thus its time to maturity $u - t$ times the term
+$-\sigma_r(\lambda_r\,dt + dW^r_t)$, which is common to all maturities.
+
+\paragraph{Annuity factor dynamics}
+Now that term structure and bond dynamics are derived, the dynamics of the annuity factor \eqref{eq:annuity} can be determined. The annuity factor changes for two reasons: the prices of the bonds in the portfolio change; and,
+from retirement onwards, the "maturing" zero-coupon bond pays the benefit of EUR~1 and thus leaves the portfolio. \\
+
+\noindent \emph{Price changes:} Between two payment dates the set $\mathcal{J}_t$ is fixed, so the annuity factor is a self-financing bond portfolio which is buy-and-hold. The price change of this
+portfolio is $\sum_{j \in \mathcal{J}_t} dZ_t(u_j)$, since the
+differential of a sum of Itô processes is the sum of their differentials. Multiplying the bond dynamics (\ref{eq:zcb}) by $Z_t(u_j)$ gives
+for every bond
+\begin{equation*}
+dZ_t(u_j) = r_t\,Z_t(u_j)\,dt - (u_j - t)\,Z_t(u_j)\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big)
+\end{equation*}
+The terms $r_t$, $\sigma_r$, $\lambda_r$ and $dW^r_t$ are the same for every bond. Taking them out of the sum and using $\sum_{j \in \mathcal{J}_t} Z_t(u_j) = a_t$ yields
+\begin{equation}
+\label{eq:zcbsum}
+    \sum_{j \in \mathcal{J}_t} dZ_t(u_j) = r_t\,a_t\,dt - \sigma_r\big(\lambda_r\,dt + dW^r_t\big)\sum_{j \in \mathcal{J}_t}(u_j - t)\,Z_t(u_j)
+\end{equation}
+Dividing by $a_t$ and defining the weights $w_{j,t} := Z_t(u_j)/a_t$, which sum to one, expresses the return of the annuity factor as the value-weighted average of the bond returns:
+\begin{equation*}
+\frac{\sum_{j \in \mathcal{J}_t} dZ_t(u_j)}{a_t} = r_t\,dt - D_{a,t}\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big),
+\qquad D_{a,t} := \sum_{j \in \mathcal{J}_t} (u_j - t)\, w_{j,t} \,\,\big( = \sum_{j \in \mathcal{J}_t} (u_j - t)\, \frac{Z_t(u_j)}{a_t} = -\frac{1}{a_t}\frac{\partial a_t}{\partial r_t} \big)
+\end{equation*}
+The duration $D_{a,t}$ is the present-value weighted average time to payment, i.e. the Macaulay duration \eqref{eq:macaulay} of the annuity factor, which by \eqref{eq:zcbprice} also equals its sensitivity to a parallel shift of the RTS (RHS of the brackets in above formula). Since the excess return of a bond is linear in its time to maturity, the annuity factor earns the same return as a single zero-coupon bond with time to maturity $D_{a,t}$. \\
+
+\noindent \emph{Payout:} In continuous time, the yearly payment of EUR~1 lowers $a_t$ by $\mathbbm{1}_{\{t \geq T\}}\,dt$ per period $dt$. \\
+
+\noindent Combining the price and payout effects, the annuity factor process can be written as $da_t = \sum_{j \in \mathcal{J}_t}dZ_t(u_j) - \mathbbm{1}_{\{t \geq T\}}\,dt$. Dividing by $a_t$ and substituting \eqref{eq:zcbsum} yields
+\begin{equation}
+\label{eq:da}
+    \frac{da_t}{a_t} = r_t\,dt - \frac{\mathbbm{1}_{\{t \geq T\}}}{a_t}\,dt + dR^L_t, \qquad
+    dR^L_t := -D_{a,t}\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big).
+\end{equation}
+
+\paragraph{Protection return}
+Equation \eqref{eq:da} decomposes the change in $a_t$ into the effects distinguished by \cite{PotterVanLoonAlserda2025}: the passage of time (the short rate $r_t$), the payout and the change in the RTS ($dR^L_t$). They mention a fourth effect called micro-longevity risk due to ageing; this is zero for the setting at hand, since death is deterministic. The last effect is defined as the protection return $dR^L_t$, the return that compensates a participant exactly for changes in the RTS (Definition~\ref{def:protectionreturn}), such that a cohort with protection level $\beta_t$ earns $r_t\,dt + \beta_t dR^L_t$. Its expected value and quadratic variation \eqref{eq:quadcov} are
+\begin{equation}
+\mathbb{E}_t\big[dR^L_t\big] = -\lambda_r\,\sigma_r\,D_{a,t}\,dt, \qquad
+d[R^L]_t = D_{a,t}^2\,\sigma_r^2\,dt
+\end{equation}
+The protection return is positive when rates fall ($dW^r_t < 0$), exactly when benefits become more expensive, so capital that earns $r_t\,dt + dR^L_t$ keeps buying the same benefit. \\
+
+\noindent By the same argument a general result can be deduced: any instrument with fixed cash flows on the swap curve, with value $V_t$ and duration $D_{V,t}$, earns
+\begin{equation}
+\label{eq:instrument}
+    \frac{dV_t}{V_t} = r_t\,dt - D_{V,t}\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big)
+    = r_t\,dt + \frac{D_{V,t}}{D_{a,t}}\,dR^L_t
+\end{equation}
+which is the basis of assumption (ii) in Section \ref{sec:mismatch}.
+
+\subsubsection{Pension entitlement} \label{sec:pensionentitlement} Let $F_t$ denote the cohort's pension capital. The \textit{pension entitlement} is the yearly benefit this capital can buy at time $t$, i.e. the capital expressed in units of the annuity factor:
+\begin{equation}
+  P_t = \frac{F_t}{a_t}.
+  \label{eq:penentitl}
+\end{equation}
+Hence, the annuity factor serves as numéraire (Definition~\ref{def:numeraire}). From retirement onwards, the cohort receives the yearly benefit $B_t = P_t$, $t \in [T, \bar T]$.\\
+
+\noindent Under the SPR in combination with the indirect method, the cohort is fully paid the short-rate, the protection return in proportion to its protection level $\beta_t \in [0,1]$ and a share of the excess return. The latter consists of the return on the risky portfolio and the mismatch return (Definition~\ref{def:mismatchreturn}), of which the cohort is allocated a share $\omega_t \geq 0$. Therefore, pension capital can be translated into the following equation:
+\begin{equation}
+  \frac{dF_t}{F_t} = r_t\,dt - \frac{\mathbbm{1}_{\{t \geq T\}}}{a_t}\,dt + \beta_t\, dR^L_t +\underbrace{\theta_{E,t}\big(\mu_E\,dt + \sigma_E\,dW^E_t\big) + \omega_t\, dR^M_t}_{\text{excess return allocated to the cohort}}
+  \label{eq:capital}
+\end{equation}
+
+\noindent The return portfolio adheres to the classic stochastic differential equation for a risky asset, following \cite{bovenberg2014}, where $\theta_{E,t} = \omega_t\,\bar\theta$ is the cohort's exposure to the risky (e.g. equity) portfolio, with $\bar\theta \in [0,1]$ the strategic allocation of the fund to the risky portfolio, $\mu_E$ and $\sigma_E$ are the expected return of the risky portfolio in excess of the short rate and its volatility, and $W^E$ is a Brownian motion that is correlated with the rate shocks of \eqref{eq:zcb}, i.e. $d[W^E, W^r]_t = \rho_{Er}\,dt$. Both the excess return of the risky portfolio, $\bar\theta(\mu_E\,dt + \sigma_E\,dW^E_t)$, and the mismatch return $dR^M_t$ are measured per unit of fund capital and allocated to the cohort through $\omega_t$; the latter is derived in Section~\ref{sec:mismatch}.\\
+
+\noindent The policy parameters $\beta_t$ and $\omega_t$ are deterministic functions of age, set by the pension fund policy (e.g.\ a protection level and excess-return allocation that respectively increases and decreases with age), and $\bar\theta$ is fixed by the strategic asset allocation (SAA) of the fund. The share $\omega_t$ is where the two methods of Section~\ref{sec:pd_ldi} for calculating the protection return differ. Under the direct method, a cohort bears the mismatch on its own protection, so $\omega_t = \beta_t$. Under the indirect method, the mismatch of the whole fund is pooled in the excess return and allocated according to risk-bearing capacity \citep{ernsting2025}, so $\omega_t$ follows the excess-return allocation instead of the protection level. The latter is assumed throughout this thesis. Note that $\omega_t$ exceeds one for young cohorts, such that $\theta_{E,t} > \bar\theta$, which is how the SPR lifts their borrowing restriction (Section~\ref{sec:pd_ldi}).\\
+
+\noindent Before deriving pension entitlement dynamics, the mismatch return and spread dynamics are derived in next two subsections, including its SDE formulation.
+
+\subsubsection{Mismatch return} \label{sec:mismatch} The mismatch return is the return of the overlay, $dR^O_t$, minus the return needed to protect a cohort's pension, i.e. the short-rate plus the protection return:
+\begin{equation}
+  dR^M_t := dR^O_t - \big(r_t\,dt + dR^L_t\big)
+  \label{eq:mismatch_def}
+\end{equation}
+Per unit of fund capital, a fraction $\bar\theta$ is invested in the risky portfolio (Section~\ref{sec:pensionentitlement}) and the remainder in the overlay: a fraction $x_{B,t}$ in bonds and $x_{C,t}$ in cash (money market funds), together with a receiver swap notional $x_{sw,t}$. Hence, the budget constraint reads
+\begin{equation}
+  \bar\theta + \sum_{i \in \{C,B\}} x_{i,t} = 1 \quad \Longleftrightarrow \quad x_{C,t} = 1 - \bar\theta - x_{B,t}.
+  \label{eq:budgetfund}
+\end{equation}
+Since a swap has zero value at inception (Definition~\ref{def:swap}), it does not enter the budget constraint. Three simplifying assumptions are made: 
+\begin{itemize}
+    \item[(i)] the RTS coincides with the 6-month Euribor swap curve, and the short rate $r_t$ equals the floating rate paid on the swaps;
+    \item[(ii)] the RTS only moves by parallel shifts (i.e.\ the Ho-Lee model of Section~\ref{sec:annuity}), so that every instrument valued on the swap curve is exposed to the RTS only through its duration: the price sensitivity of an instrument relative to a change in interest rates. Hence, curve differences are currently ignored. An instrument's return in excess of the short rate is then proportional to the protection return (see (\ref{eq:instrument})): an instrument with duration $D$ earns $(D/D_a)\,dR^L_t$, where $D_a \equiv D_{a,t}$ is the duration of the annuity factor, i.e.\ the percentage change in $a_t$ for a parallel shift of the RTS \footnote{Since 2023, the DNB RTS is derived from market swap rates up to a maturity of 50 years and extrapolated beyond 50 years with a constant forward rate, which is determined by the 30- and 50-year zero rates \citep{DNB2023RTS}. Under a parallel shift, both rates move by the same amount, and so does the extrapolated part of the curve. Hence, cash flows beyond 50 years require no separate so-called \textit{ultimate forward rate (UFR)} assumption.}.
+    \item[(iii)] all durations are evaluated on a reference curve and spread level (Section~\ref{sec:data}), such that $D_{a,t}$, $D_B$, $D_s$ and $D_{\mathrm{sw}}$ are deterministic functions of time. Hence, the short rate does not enter the model as a state variable (Section~\ref{sec:statespacemodel}).
+\end{itemize}
+The returns of the three overlay instruments are defined as follows.
+\begin{itemize}
+  \item \textbf{Cash} earns the short rate minus the cash drag $\delta$ (6-month Euribor minus the money market return, historically about 25 bp per year, \citealp{ernsting2025}): $dR^C_t = (r_t - \delta)\,dt$.
+  \item \textbf{A receiver swap} is long a fixed-rate bond on the swap curve (the fixed leg) and short a floating rate note (the floating leg), see Definition~\ref{def:swap}. Since the floating leg pays the short rate, the swap earns per unit of notional the return of the fixed leg in excess of the short rate: $dR^{\mathrm{sw}}_t = (D_{\mathrm{sw}}/D_{a,t})\,dR^L_t$.
+  \item \textbf{A bond} is a constant maturity bond (Definition~\ref{def:cmbond}), whose yield equals the swap rate of the same maturity plus the swap spread $s_t$. It can therefore be decomposed into a bond on the swap curve and a spread position: $dR^B_t = r_t\,dt + (D_B/D_{a,t})\,dR^L_t + s_t\,dt - D_s\,ds_t$. The rate part follows from \eqref{eq:instrument}, and the spread part from the first-order approximation \eqref{eq:cmbond}, i.e. convexity/second-order effects in the spread are ignored.
+\end{itemize}
+Hence $D_{\mathrm{sw}}$ and $D_B$ are the durations of the swap and the bond through which return can be measured, and $D_s$ is the spread duration of the bond. By \eqref{eq:portfolioreturn} and \eqref{eq:budgetfund}, the fund return splits into the excess return of the risky portfolio and the overlay return, $\bar\theta(\mu_E\,dt + \sigma_E\,dW^E_t) + dR^O_t$, with $dR^O_t = r_t\,dt + \sum_{i \in \{C,B\}} x_{i,t}\,(dR^i_t - r_t\,dt) + x_{sw,t}\,dR^{sw}_t$ the overlay return per unit of fund capital. Substituting the instrument returns gives
+\begin{equation}
+  dR^O_t = r_t\,dt + \big(s_t\,x_{B,t} - \delta\,x_{C,t}\big)\,dt - x_{B,t}\,D_s\,ds_t + \underbrace{\frac{x_{B,t}D_B + x_{sw,t}D_{\mathrm{sw}}}{D_a}\,dR^L_t}_{\text{exposure to the RTS}}
+\end{equation}
+Following the principle of duration matching (Section~\ref{sec:instruments}), the swap notional is set such that the duration of the overlay equals that of the annuity factor\footnote{In the model, $x_{\mathrm{sw},t}$ represents the notional of a single receiver swap; in practice, the overlay consists of swaps across several maturities that match the duration of the annuity factor per cohort, and is rebalanced periodically as $D_{a,t}$, $x_{B,t}$ and the duration of the existing swaps change. These operational implementation risks are neglected during this research.}:
+\begin{equation}
+  x_{B,t}\,D_B + x_{\mathrm{sw},t}\,D_{\mathrm{sw}} = D_{a,t} \quad \Longleftrightarrow \quad x_{\mathrm{sw},t} = \frac{D_{a,t} - x_{B,t}\,D_B}{D_{\mathrm{sw}}}.
+  \label{eq:durationmatch}
+\end{equation}
+% In a one-factor model without arbitrage, the expected excess return of every instrument valued on the swap curve is proportional to its duration, $\mu_i = \lambda_y D_i\,\sigma_y$, with $\lambda_y$ the market price of interest rate risk \citep{vasicek1977}; under assumption (i) this also holds for the annuity factor, $\mu_L = \lambda_y D_a\,\sigma_y$. 
+Hence, the exposure to the RTS equals exactly $dR^L_t$ (by substituting $x_{sw,t}$ into $dR_t^O$), and substituting $dR_t^O$ into \eqref{eq:mismatch_def} gives
+\begin{equation}
+  dR^M_t = \big(s_t\,x_{B,t} - \delta\,x_{C,t}\big)\,dt - x_{B,t}\,D_s\,ds_t
+  \label{eq:mismatch_overlay}
+\end{equation}
+The first term is the carry, i.e. what the overlay earns relative to the protection return if spreads do not move; positive on bonds, negative on cash. The second term is the spread result: a widening spread ($ds_t>0$) lowers bond prices relative to swaps. Substituting $x_{C,t} = 1 - \bar\theta - x_{B,t}$, the carry equals $-\delta(1-\bar\theta) + (s_t + \delta)\,x_{B,t}$. With only cash and swaps ($x_{B,t} = 0$), the mismatch is a certain $-\delta(1-\bar\theta)$ (i.e. the cash drag on the capital in the overlay!). Every unit of capital moved from cash into bonds adds $s_t + \delta$ to the expected mismatch, i.e. the spread earned on the bond plus the cash drag that no longer has to be paid for that unit.
+
+\subsubsection{Spread dynamics} \label{sec:spread} Swap spreads move with perceived liquidity and credit risk, change over time and can become negative \citep{ernsting2025}. Academic research modeling interest rates, such as \cite{BrennanXia2002}, use an Ornstein-Uhlenbeck process (Definition~\ref{def:ou}). For modeling the swap spread, i.e.  the difference between the yield of a bond and (fixed) swap rate of same maturity, the same approach can be used:
+\begin{equation}
+  ds_t = \kappa(\bar s - s_t)\,dt + \sigma_s\,dW^s_t, \qquad dW^s_t\,dW^r_t = \rho_{sr}\,dt, \qquad dW^E_t\,dW^s_t = \rho_{Es}\,dt
+  \label{eq:spread}
+\end{equation}
+with mean reversion speed $\kappa$, long-run level $\bar s$, volatility $\sigma_s$, standard Brownian motion $W^s_t$ and correlation $\rho_{sr}$ and $\rho_{Es}$ of spread shocks with rate and equity shocks. Substituting \eqref{eq:spread} into \eqref{eq:mismatch_overlay} gives
+\begin{equation}
+  dR^M_t = \Big[\underbrace{s_t\,x_{B,t} - \delta\,x_{C,t}}_{\text{carry}} + \underbrace{x_{B,t}\,D_s\,\kappa\,(s_t - \bar s)}_{\text{expected spread change}}\Big]dt \;-\; \underbrace{x_{B,t}\,D_s\,\sigma_s\,dW^s_t}_{\text{spread shock}}
+  \label{eq:mismatch_spread}
+\end{equation}
+The expected reward per unit of bonds (switching from cash to bonds), $s_t+\delta+D_s\kappa(s_t-\bar s)$, increases with the spread level. Hence, $s_t$ is a state variable, and the optimal bond allocation varies over time.
+
+\subsubsection{Pension Entitlement dynamics} \label{sec:entitlementdynamics} The dynamics of the entitlement $P_t = F_t/a_t$ follow from the It\^o quotient rule \eqref{eq:quotientrule} applied to $f(F_t,a_t) = F_t/a_t$:
+\begin{equation}
+  dP_t = \frac{\partial f}{\partial F}\,dF_t + \frac{\partial f}{\partial a}\,da_t + \frac{1}{2}\frac{\partial^2 f}{\partial F^2}\,d[F]_t + \frac{\partial^2 f}{\partial F\,\partial a}\,d[F,a]_t + \frac{1}{2}\frac{\partial^2 f}{\partial a^2}\,d[a]_t ,
+\end{equation}
+with $\frac{\partial f}{\partial F} = \frac{1}{a_t}$, $\frac{\partial f}{\partial a} = -\frac{F_t}{a_t^2}$, $\frac{\partial^2 f}{\partial F^2} = 0$, $\frac{\partial^2 f}{\partial F\,\partial a} = -\frac{1}{a_t^2}$ and $\frac{\partial^2 f}{\partial a^2} = \frac{2F_t}{a_t^3}$. Substituting the latter equation and dividing by $P_t = F_t/a_t$ yields
+\begin{equation}
+  \frac{dP_t}{P_t} = \frac{dF_t}{F_t} - \frac{da_t}{a_t} + \frac{d[a]_t}{a_t^2} - \frac{d[F,a]_t}{F_t\,a_t}
+\end{equation}
+Substituting the SDEs of $F_t$ (\ref{eq:capital}) and $a_t$ (\ref{eq:da}), the short-rate and payout terms cancel nicely. \\
+
+\noindent The quadratic (co)variations only depend on the random terms: $d[a]_t/a_t^2 = d[R^L]_t$ and $d[F,a]_t/(F_t\,a_t) = \beta_t\,d[R^L]_t + \theta_{E,t}\,\sigma_E\,d[W^E,R^L]_t + \omega_t\,d[R^M,R^L]_t$. Hence, combining everything yields
+\begin{equation}
+\begin{aligned}
+  \frac{dP_t}{P_t} = {} & \underbrace{-(1-\beta_t)\,dR^L_t}_{\text{unprotected rate risk}} \;+\; \underbrace{\theta_{E,t}\big(\mu_E\,dt + \sigma_E\,dW^E_t\big)}_{\text{return portfolio}} \;+\; \underbrace{\omega_t\, dR^M_t}_{\text{mismatch}} \\
+  & + \underbrace{(1-\beta_t)\,d[R^L]_t - \theta_{E,t}\sigma_E\,d[W^E,R^L]_t - \omega_t\,d[R^M,R^L]_t}_{\text{It\^o terms}}
+\end{aligned}
+\label{eq:entitlement}
+\end{equation}
+
+\noindent The quadratic (co)variations follow from the rules given in \ref{lit:quadraticcov}. Note that only the diffusion terms of (\ref{eq:capital}) and (\ref{eq:da}) contribute. With $dR^L_t = -D_{a,t}\,\sigma_r(\lambda_r\,dt + dW^r_t)$ from (\ref{eq:da}), this gives
+\begin{equation*}
+\frac{d[a]_t}{a_t^2} = d[R^L]_t = D_{a,t}^2\,\sigma_r^2\,dt, \qquad
+d[W^E, R^L]_t = -D_{a,t}\,\sigma_r\,d[W^E, W^r]_t = -D_{a,t}\,\sigma_r\,\rho_{Er}\,dt,
+\end{equation*}
+\begin{equation*}
+    d[R^M, R^L]_t = \big(-x_{B,t}\,D_s\,\sigma_s\,\big)\big(-D_{a,t}\,\sigma_r\big)\,d[W^s, W^r]_t = x_{B,t}\,D_s\,\sigma_s\,D_{a,t}\,\sigma_r\,\rho_{sr}\,dt
+\end{equation*}
+
+\noindent Therefore, the Itô terms of the entitlement dynamics (\ref{eq:entitlement}) are fully specified:
+\begin{equation}
+  \text{It\^o terms} = \Big[(1-\beta_t)\,D_{a,t}^2\,\sigma_r^2 + \theta_{E,t}\,\sigma_E\,D_{a,t}\,\sigma_r\,\rho_{Er} - \omega_t\,x_{B,t}\,D_s\,\sigma_s\,D_{a,t}\,\sigma_r\,\rho_{sr}\Big]\,dt .
+  \label{eq:itoterms}
+\end{equation}
+
+\noindent The It\^o terms are covariance corrections, which arise because both $F_t$ and $a_t$ are random. Hence, the entitlement of a fully protected cohort ($\beta_t=1$) is unaffected by interest rate changes, and only moves because of the risky portfolio and the mismatch. Only the covariances of the risky portfolio and the mismatch with the protection return remain, which vanish if these are uncorrelated with the RTS. \\
+
+\noindent The first two terms are set by the fund's allocation policy (i.e. $\beta_t$ and $\theta_{E,t}$) and are taken as given in this thesis (see Section \ref{sec:data}); the third term is the object of study. 
+
+\subsubsection{Objective} \label{sec:objective} Participants derive utility from their pension benefit and not from the euro value of their capital, since the same capital can buy a different benefit depending on interest rates. Hence, the objective is defined in terms of the entitlement $P_t$, which from retirement onwards equals the (possibly variable) benefit $B_t$. Following \cite{merton1969}, with the benefit in the role of consumption, the objective is the expected time-separable CRRA utility \eqref{eq:crra} of the benefit stream from retirement $T$ until death $\bar T$. Note that the accumulation phase yields no utility, since no pension is consumed, and that no bequest motive is present. The objective looks as follows:
+\begin{equation}
+  \max_{\{x_{B,t}\}_{t\in[0,\bar T)} \in \mathcal{A}} \ \mathbb{E}\!\left[\int_T^{\bar T} e^{-\rho(t-T)} \frac{P_t^{1-\gamma}}{1-\gamma} \, dt \right]
+  \label{eq:objective}
+\end{equation}
+where $\gamma$ is the coefficient of relative risk aversion, $\rho$ is the rate of time preference\footnote{The rate of time preference $\rho$ measures the impatience of the participant: a benefit received at time $T+\tau$ is \textit{discounted} by $e^{-\rho\tau}$ relative to a benefit received at retirement.}, the tweakable parameter $x_{B,t}$ is the decision variable and $\mathcal{A}$ is the set of feasible bond allocations, defined in next subsection.
+
+\subsubsection{Constraints and benchmark policies} \label{sec:constraints}
+The bond allocation $x_{B,t}$ is subject to a borrowing constraint and a spread risk limit $\overline{SL}$.  Together they define the set of feasible bond allocations over the life-cycle, denoted by
+% and a collateral constraint requiring sufficient cash to meet the variation margin on the swaps under a stress rate rise $\Delta y^{\mathrm{stress}}$ plus initial margin $\mathrm{IM}_t$, i.e. $x_{C,t} \ge x_{sw,t}D_{\mathrm{swap}}\Delta y^{\mathrm{stress}} + \mathrm{IM}_t$. 
+\begin{equation}
+  \mathcal{A} = \Big\{ \{x_{B,t}\}_{t\in[0,\bar T)}: \ 0 \le x_{B,t} \le 1 - \bar\theta, \ x_{B,t}\,D_s \le \overline{SL} \ \ \forall t \in [0,\bar T) \Big\}
+  \label{eq:admissible}
+\end{equation}
+which can be simplified to $0 \le x_{B,t} \le \min\big(1 - \bar\theta, \overline{SL}/D_s\big)$.\\
+
+\noindent The optimal spread policy is compared with the three policies of \citet{ernsting2025}, serving as benchmarks:
+\begin{enumerate}
+  \item no spread risk: $x_{B,t}=0$;
+  \item spread risk sized to compensate the cash drag, i.e. zero expected carry (see equation \eqref{eq:mismatch_spread}, substitute $x_{C,t}=1-\bar\theta-x_{B,t}$ and solve): $x_{B,t}=\delta(1-\bar\theta)/(s_t+\delta)$ if $s_t \geq 0$ else $x_{B,t} = 0$, as a negative spread does not earn the cash drag. This lowers the bond allocation when spreads increase, since less bond exposure is needed to earn the same carry ("buy high, sell low") and therefore leaves room for improvement;
+  \item an adaptive policy (e.g. that increases $x_{B,t}$ and $\beta_t$ when spreads are high; \textbf{TBD})
+\end{enumerate}
+
+\noindent In order to evaluate these benchmark policies and an eventual optimal policy, a performance metric is needed. In pension and life-cycle literature it is common to use the \texit{certainty equivalent} (CE), see Definition~\ref{def:ce}. The certainty equivalent $P^{CE}$ is the constant benefit from retirement $T$ until death $\bar T$ providing the same utility as the uncertain benefit stream $\{P_t\}_{t\in[T,\bar T]}$. For a CRRA utility function, equating a constant benefit received over $[T,\bar T]$ with the expected utility of the benefit stream (objective) yields:
+\begin{equation*}
+    \int_T^{\bar T} e^{-\rho(t-T)}\, u(P^{CE})\, dt = \mathbb{E}\left[\int_T^{\bar T} e^{-\rho(t-T)}\, u(P_t)\, dt\right] \implies u(P^{CE}) = \frac{\mathbb{E}\left[\int_T^{\bar T} e^{-\rho(t-T)}\, u(P_t)\, dt\right] }{\int_T^{\bar T} e^{-\rho(t-T)}\, dt}
+\end{equation*}
+\begin{equation*}
+    \implies P^{CE} = u^{-1}\left(\frac{\mathbb{E}\left[\int_T^{\bar T} e^{-\rho(t-T)}\, u(P_t)\, dt\right] }{\int_T^{\bar T} e^{-\rho(t-T)}\, dt}\right)
+\end{equation*}
+Applying $u^{-1}$, substituting the CRRA utility function in the above and rearranging gives
+
+\begin{equation*}
+    P^{CE} = \left(\frac{\mathbb{E}\left[\int_T^{\bar T} e^{-\rho(t-T)}\, P_t^{1-\gamma}\, dt\right]}{\int_T^{\bar T} e^{-\rho(t-T)}\, dt}\right)^{1/(1-\gamma)}
+\end{equation*}
+% \noindent \noindent \textbf{Euler approximation} In discrete time due to the Euler approximation, the benefit $P_j$ is paid at the start of each period at the payout dates $t_j = j\Delta_t$, $j = T, \dots, D$ (ages 68 to 88), with time-preference weights $w_j = e^{-\rho(t_j - T)}\Delta_t$:
+
+% \begin{equation*}
+%     P^{CE} = \left(\frac{\mathbb{E}\left[\sum_{j=T}^{D} w_j\, P_j^{1-\gamma}\right]}{\sum_{j=T}^{D} w_j}\right)^{1/(1-\gamma)}
+% \end{equation*}
+
+% \noindent \textbf{base case} Note that a constant benefit $P_j = c$ gives $P^{CE} = c$. With pension benefits fixed at $P_T$ after retirement, the CE reduces to $\left(\mathbb{E}\left[P_T^{1-\gamma}\right]\right)^{1/(1-\gamma)}$. 
+
+\subsubsection{Duration derivation} \label{sec:duration}
+One key parameter which has been briefly introduced in Section~\ref{sec:annuity}, but not formally defined, is duration $D$.  This section derives the duration of each instrument relevant for the interest rate overlay. \\
+
+\noindent Definition~\ref{def:duration} measures the sensitivity of an instrument to a change in its own yield. In this model, however, prices are driven by two risk factors: the short rate $r_t$ and the spread $s_t$. Hence, the modified duration \eqref{eq:modified} is generalized to a duration with respect to a risk factor $x \in \{r_t, s_t\}$. Since interest rates in this research only move in parallel due to the Ho-Lee model, the basis of deriving duration is the first-order Taylor expansion specified in Definition \ref{def:taylorexpansion}. For any fixed-income asset with value $V$ depending on a risk factor $x$, the Taylor expansion takes on the form:
+\begin{equation*}
+    V(x+\Delta x) = V(x) + \frac{\partial V(x)}{\partial x} \, \Delta x + \frac{1}{2}\frac{\partial^2 V(x)}{\partial x^2} \, (\Delta x)^2 + \text{higher order terms}
+\end{equation*}
+\noindent Subtracting $V(x)$, dividing by $V(x)$ and keeping the first-order term yields
+\begin{equation}
+    \frac{\Delta V}{V} = \frac{V(x+\Delta x) - V(x)}{V(x)} \approx \frac{1}{V}\,\frac{\partial V}{\partial x}\,\Delta x =: -D_x \,\Delta x \,\Longrightarrow \, D_x := -\frac{1}{V}\, \frac{\partial V}{\partial x}
+    \label{eq:duration_def}
+\end{equation}
+Hence, duration is the relative price change for a unit change in the risk factor, with a minus sign such that $D_x > 0$ for assets that lose value when the risk factor rises (note that the bond risk factors are inversely related to its price). The second-order term is the convexity, $C_x := \frac{1}{V}\frac{\partial^2 V}{\partial x^2}$. For the rate factor, the convexity is part of the Ho-Lee bond dynamics and cancels when applying It\^o's lemma on \ref{eq:zcbprice} (bond dynamics paragraph, Section \ref{sec:annuity}). Very logical, since Ho-Lee only facilitates parallel shifts. For the spread factor, the convexity is purposely neglected by the first-order approximation of the bond return specified in Section~\ref{sec:mismatch}.
+
+\paragraph{General fixed cash flow instrument} Consider an instrument with fixed cash flows $CF_k$ at times $t+k$, $k = 1, \dots, n$, discounted at the RTS plus a constant spread $s_t$ (with $s_t = 0$ for instruments valued on the swap curve). By \eqref{eq:zcbprice}, its value depends on two risk factors ($r_t$ and $s_t$) and takes the form
+\begin{equation*}
+    V_t(r_t, s_t) = \sum_{k=1}^{n} CF_k\, Z_t(t+k)\, e^{-k s_t} = \sum_{k=1}^{n} CF_k\, \exp\{A(t,t+k) - k\,r_t - k\,s_t\},
+\end{equation*}
+where the second equality follows from substituting $Z_t(.)$. $A(t,t+k)$ depends on neither $r_t$ nor $s_t$ and applying the chain rule on every cash flow yields
+\begin{equation*}
+    \frac{\partial}{\partial r_t}\Big(CF_k\, Z_t(t+k)\, e^{-k s_t}\Big) = \frac{\partial}{\partial s_t}\Big(CF_k\, Z_t(t+k)\, e^{-k s_t}\Big) = -k\, CF_k\, Z_t(t+k)\, e^{-k s_t}.
+\end{equation*}
+Summing over the cash flows and substituting into (\ref{eq:duration_def}) yields
+\begin{equation}
+    D_{r} = -\frac{1}{V_t}\frac{\partial V_t}{\partial r_t} = D_{s} = -\frac{1}{V_t}\frac{\partial V_t}{\partial s_t} = \sum_{k=1}^{n} k\, w_k, \qquad w_k := \frac{CF_k\, Z_t(t+k)\, e^{-k s_t}}{V_t},
+    \label{eq:duration_general}
+\end{equation}
+with weights $w_k$ that sum to one. Hence, under the Ho-Lee model both durations equal the Macaulay duration \eqref{eq:macaulay}, i.e. the present-value weighted average time to payment. All durations in this thesis are therefore measured with respect to a parallel shift of the continuously compounded RTS, which keeps the duration match \eqref{eq:durationmatch} consistent. The four durations of the annuity factor and overlay instruments are special cases of (\ref{eq:duration_general}), as shown in the sequel.
+
+\paragraph{Annuity factor: $D_{a,t}$} The annuity factor \eqref{eq:annuity} has cash flows $CF_k = 1$ at the payment dates $u_j$ and no spread, $s_t = 0$. Hence, filling in \eqref{eq:duration_general} with $k = u_j - t$ yields
+\begin{equation*}
+    D_{a,t} = \sum_{j \in \mathcal{J}_t} (u_j - t)\, \frac{Z_t(u_j)}{a_t},
+\end{equation*}
+which equals the duration found in the annuity factor dynamics \eqref{eq:zcbsum}. Note that $D_{a,t}$ decreases when the cohort grows older, since the remaining payments come closer and, after retirement, fewer payments remain.
+
+\paragraph{Bond: $D_B$ and $D_s$} The bond is an $n$-year bond with annual coupon $c$, i.e.\ $CF_k = c$ for $k < n$ and $CF_n = 1 + c$. Its cash flows are discounted at the RTS plus the swap spread $s_t$, defined as the constant mark-up to the spot rate. The bond is therefore exposed to two risk factors, the parallel shift of the RTS and the spread, with corresponding durations
+\begin{equation*}
+    D_B := -\frac{1}{V_B}\frac{\partial V_B}{\partial r_t}, \qquad D_s := -\frac{1}{V_B}\frac{\partial V_B}{\partial s_t}.
+\end{equation*}
+By (\ref{eq:duration_general}), both partial derivatives yield the same duration, i.e.\
+\begin{equation}
+    D_B = D_s = \sum_{k=1}^{n} k\, \frac{CF_k\, Z_t(t+k)\, e^{-k s_t}}{V_B}.
+    \label{eq:DB_Ds}
+\end{equation}
+The reason is that $r_t$ and $s_t$ only enter the bond price through their sum: the bond cannot distinguish whether its value changed due to an RTS or spread shock. Nevertheless, both notions are kept separately, as they measure exposures to different risks: $D_B$ is hedged by the swaps through the duration match, and $D_s$ remains as spread risk in the mismatch return (\ref{eq:mismatch_overlay}).
+
+\paragraph{Receiver swap: $D_{\mathrm{sw}}$} By Definition~\ref{def:swap}, a receiver swap with notional one and maturity $n$ is long the fixed leg, i.e. a coupon bond on the swap curve with coupon equal to the swap rate $S$ \eqref{eq:parswaprate}, and short the floating leg, i.e. a floating rate note:
+\begin{equation*}
+    V_{\mathrm{sw}} = V_{\mathrm{fix}} - V_{\mathrm{float}}, \qquad V_{\mathrm{fix}} = \sum_{k=1}^{n} S\,Z_t(t+k) + Z_t(t+n).
+\end{equation*}
+The floating leg is worth its notional at every reset date, $V_{\mathrm{float}} = 1$ \citep[Ch.~4, proof by induction]{VRM}. By assumption (i), the floating leg pays the short rate, i.e.\ it resets continuously, and is therefore insensitive to $r_t$\footnote{Note that both the fixed as well as the floating-rate has their durations. However, with 6-month resets, the floating leg has a duration equal to the time until the next reset, i.e.\ at most half a year. This is neglected to keep it simple.}. At inception the swap rate is set such that $V_{\mathrm{fix}} = 1$ and $V_{\mathrm{sw}} = 0$. Since the value of the swap is zero, its duration cannot be expressed per unit of value, and is defined per unit of notional instead:
+\begin{equation*}
+    D_{\mathrm{sw}} := -\frac{\partial V_{\mathrm{sw}}}{\partial r_t} = -\frac{\partial V_{\mathrm{fix}}}{\partial r_t} = \sum_{k=1}^{n} k\, S\, Z_t(t+k) + n\, Z_t(t+n),
+\end{equation*}
+where the last term stems from the notional of the fixed leg at maturity. At inception $V_{\mathrm{fix}} = 1$, so $D_{\mathrm{sw}}$ equals the duration \eqref{eq:duration_general} of a par bond on the swap curve with coupon $S$. Hence, the floating leg does not contribute to the duration of the swap, but it does determine its return: the holder pays the short rate on the notional, so per unit of notional the swap earns the return of the fixed leg in excess of the short rate. Applying \eqref{eq:instrument} to the fixed leg gives
+\begin{equation*}
+    dR^{\mathrm{sw}}_t = \underbrace{V_{\mathrm{fix}}\big(r_t\,dt - D_{\mathrm{sw}}\,\sigma_r(\lambda_r\,dt + dW^r_t)\big)}_{\text{fixed leg received}} - \underbrace{r_t\,dt}_{\text{floating leg paid}} = -D_{\mathrm{sw}}\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big) = \frac{D_{\mathrm{sw}}}{D_{a,t}}\,dR^L_t ,
+\end{equation*}
+which is the swap return used in Section~\ref{sec:mismatch}, and we can move on with peace of mind.
+
+
+\subsubsection{State-space model} \label{sec:statespacemodel}
+This subsection writes the model of the previous subsections in the generic state space notation of Definition~\ref{def:statespace}. The constructed life-cycle model has $n=2$ state variables, $X_t = (P_t, s_t)'$, and $k=3$ sources of risk, $W_t = (W^r_t, W^E_t, W^s_t)'$. The goal is to obtain the drift vector $\mu_X$ and the diffusion matrix $\sigma_X$, by applying the same trick to every state variable: it is written in the form $dX_t = \mu_X\,dt + \sigma_X\,dW_t$, after which the drift $\mu_X$ is read off as everything in front of $dt$, and the diffusion $\sigma_X$ as everything in front of the Brownian motions. \\
+
+\noindent The use of this notation also enables defining the expected excess return and volatility per unit of bonds (the decision variable) over holding cash and swaps: $(\mu_B\,,\sigma_B)$. This is both mathematically and conceptually a relevant result, since $\mu_B$ exactly displays the value of taking spread risk, which is key in investigating the central trade-off in this thesis. First, the expected excess return and volatility of holding bonds over cash, and thus taking spread risk, is derived. Afterwards the whole state space model is specified.
+
+\paragraph{Excess return and volatility of holding bonds over cash and swaps} Start with the financial market/overlay instruments
+
+\begin{equation*}
+(*)\left\{
+\begin{aligned}
+dR^C_t &= (r_t-\delta)\,dt\\
+dR^{sw}_t &= \frac{D_{sw}}{D_a}\,dR_t^L\\
+dR^B_t &= r_t\,dt + s_t\,dt + \frac{D_{B}}{D_a}\,dR_t^L - D_s\,ds_t
+\end{aligned}
+\right.
+\end{equation*}
+
+\noindent Then, distinguish two parts of the overlay return
+\begin{equation*}
+    dR^O_t = r_t\,dt + \underbrace{x_{C,t}\,(dR^C_t - r_t\,dt) + x_{B,t}\,(dR^B_t - r_t\,dt)}_{= A} + \underbrace{x_{sw,t}\,dR^{sw}_t}_{=B}
+\end{equation*}
+\noindent Substitute $x_{C,t} = 1 - \bar\theta - x_{B,t}$  (budget constraint) and $x_{sw,t} = (D_a - x_{B,t}D_B)/D_{\mathrm{sw}}$  (matching overlay duration to annuity duration). Working out $A$ and $B$ gives
+\begin{equation*}
+    A = (1-\bar\theta)\,(dR_t^C - r_t\,dt) + x_{B,t}\,(dR_t^B\,-\,dR_t^C), \qquad B = \frac{D_a-x_{B,t}\,D_B}{D_{sw}}\,\frac{D_{sw}}{D_a}\,dR_t^L = dR_t^L - \frac{D_B}{D_a}\,x_{B,t}dR_t^L
+\end{equation*}
+
+\noindent Substituting into the overlay return and thereafter constructing the mismatch yields
+\begin{align*}
+    dR^O_t &= r_t\,dt + (1-\bar\theta)\,(dR_t^C - r_t\,dt) + dR_t^L + x_{B,t}\,\left[dR_t^B\,-\,dR_t^C\,-\,\frac{D_B}{D_a}\,dR_t^L\right] \\
+    \Longrightarrow dR^M_t &= dR^O_t - (\,r_t\,dt \,+\, dR_t^L\,) = \underbrace{(1-\bar\theta)\,(dR^C_t\,-\,r_t\,dt)}_{-\delta(1-\bar\theta)\,dt}\,+\,x_{B,t}\,dR_t^{switch}
+\end{align*}
+
+\noindent Where the part in brackets of $dR^O_t$ is defined as the return of switching from cash to bond holdings, i.e. $dR_t^{switch} = dR_t^B\,-\,dR_t^C\,-\,\frac{D_B}{D_a}\,dR_t^L$. Now substitute $(*)$ into the switching SDE and group terms
+\begin{equation*}
+    dR_t^{switch} = \left[ r_t\,+\,s_t\,-(r_t\,-\,\delta) \right]\,dt + \left[\frac{D_B}{D_a}-\frac{D_B}{D_a}\right]\,dR_t^L - D_s\,ds_t = (s_t\,+\,\delta)\,dt - D_s\,ds_t 
+\end{equation*}
+\begin{equation*}
+    \overset{\text{substitute } ds_t}{=} \underbrace{\left[s_t\,+\,\delta\,+\,D_s\,\kappa\,(s_t\,-\,\bar s)\right]}_{\mu_B}dt - \underbrace{D_s\,\sigma_s}_{\sigma_B}\,dW^s_t
+\end{equation*}
+ 
+\noindent Hence
+\begin{equation*}
+\left\{
+\begin{aligned}
+\mu_B(s_t) &= s_t\,+\,\delta\,+\,D_s\,\kappa\,(s_t\,-\,\bar s)\\
+\sigma_B &= D_s\,\sigma_s
+\end{aligned}
+\right.
+\end{equation*}
+
+\noindent Using above equations, the mismatch return can be written in an elegant way:
+\begin{equation}
+    dR_t^M = \big(-\delta(1-\bar\theta) + x_{B,t}\,\mu_B(s_t)\big)\,dt - x_{B,t}\,\sigma_B\,dW^s_t
+    \label{eq:mismatch_compact}
+\end{equation}
+\noindent And the terms of $\mu_B$ and $\sigma_B$ can be interpreted as follows:
+\begin{itemize}
+    \item[-] $s_t$: spread carry, i.e. how much the bond earns over the swap curve by simply holding the position.
+    \item[-] $\delta$: the cash drag which you no longer have to pay on every unit moved from cash to bonds.
+    \item[-] $D_s\,\kappa\,(s_t\,-\,\bar s)$: the expected price gain from the mean-reversion of swap spreads. If $s_t > \bar s$, the spreads are expected to tighten and the bond gains value with respect to swaps.
+    \item[-] $D_s\,\sigma_s$: the spread volatility scaled by how much the bond price reacts to it, defined by duration.
+\end{itemize}
+
+\noindent Hence, in units of entitlement, cash and swaps act as the "risk-free" asset paying $-\delta$, and the bond acts as the risky asset with excess return $\mu_B(s_t)$ and volatility $\sigma_B$.
+
+\paragraph{Complete state space formulation} With $\mu_B$ and $\sigma_B$ at hand, the complete state space model can now be derived, with the same trick as implemented above. Contrary to $\mu_B$, no extra definition such as the switching return is needed, since the drift and diffusion of the entitlement follow directly by completely writing out its dynamics. \\
+
+\noindent Start with the entitlement dynamics (\ref{eq:entitlement}). The It\^o terms only contain $dt$-terms; for brevity they are written as $\text{It\^o terms} = \iota_t\,dt$, with $\iota_t$ equal to the brackets in (\ref{eq:itoterms}). Then, write out the three returns that drive the entitlement:
+\begin{equation*}
+(**)\left\{
+\begin{aligned}
+-(1-\beta_t)\,dR^L_t &= (1-\beta_t)\,D_{a,t}\,\sigma_r\,\lambda_r\,dt + (1-\beta_t)\,D_{a,t}\,\sigma_r\,dW^r_t \\
+\theta_{E,t}\big(\mu_E\,dt + \sigma_E\,dW^E_t\big) &= \theta_{E,t}\,\mu_E\,dt + \theta_{E,t}\,\sigma_E\,dW^E_t \\
+\omega_t\,dR^M_t &= \omega_t\big(-\delta(1-\bar\theta) + x_{B,t}\,\mu_B(s_t)\big)\,dt - \omega_t\,x_{B,t}\,\sigma_B\,dW^s_t
+\end{aligned}
+\right.
+\end{equation*}
+where the first equation follows from the protection return (\ref{eq:da}) and the last equation from the state space mismatch formulation (\ref{eq:mismatch_compact}). Substituting $(**)$ into (\ref{eq:entitlement}) and grouping all $dt$-terms and all terms per Brownian motion, gives
+\begin{equation*}
+\frac{dP_t}{P_t} = \underbrace{\Big[(1-\beta_t)\,D_{a,t}\,\sigma_r\,\lambda_r + \theta_{E,t}\,\mu_E + \omega_t\big(-\delta(1-\bar\theta) + x_{B,t}\,\mu_B(s_t)\big) + \iota_t\Big]}_{\mu_P}\,dt
+\end{equation*}
+\begin{equation*}
+    + \underbrace{(1-\beta_t)\,D_{a,t}\,\sigma_r}_{\sigma_{P,r}}\,dW^r_t
++ \underbrace{\theta_{E,t}\,\sigma_E}_{\sigma_{P,E}}\,dW^E_t
+\;\underbrace{-\,\omega_t\,x_{B,t}\,\sigma_B}_{\sigma_{P,s}}\,dW^s_t
+\end{equation*}
+
+\noindent Hence
+\begin{equation*}
+\left\{
+\begin{aligned}
+\mu_P(t, s_t, x_{B,t}) &= (1-\beta_t)\,D_{a,t}\,\sigma_r\,\lambda_r + \theta_{E,t}\,\mu_E + \omega_t\big(-\delta(1-\bar\theta) + x_{B,t}\,\mu_B(s_t)\big) + \iota_t\\
+\sigma_P(t, x_{B,t}) &= \big(\sigma_{P,r},\ \sigma_{P,E},\ \sigma_{P,s}\big) = \big((1-\beta_t)\,D_{a,t}\,\sigma_r,\ \theta_{E,t}\,\sigma_E,\ -\omega_t\,x_{B,t}\,\sigma_B\big)
+\end{aligned}
+\right.
+\end{equation*}
+Again using above equations, pension entitlement can be written in the following way:
+\begin{equation*}
+    \frac{dP_t}{P_t} = \mu_P(t, s_t, x_{B,t})\,dt + \sigma_P(t, x_{B,t})\,dW_t
+\end{equation*}
+where the terms of $\mu_p$ can be interpreted as follows:
+\begin{itemize}
+    \item[-] $(1-\beta_t)\,D_{a,t}\,\sigma_r\,\lambda_r$: Since the price of the benefit $a_t$ is expected to grow with the protection return, the unprotected share $1-\beta_t$ of the pension capital does not earn it. Hence, the expected entitlement changes by minus the expected protection return on the unprotected share \footnote{This term equals $-(1-\beta_t)\,\mathbb{E}_t[dR^L_t]/dt$, being the above described term.}, which this term represents. Note that the protected part of pension capital is incorporated into the mismatch return. Therefore, if $\beta_t \neq 1$ this term arises.
+    \item[-] $\theta_{E,t}\,\mu_E$: the risk premium of the risky portfolio.
+    \item[-] $\omega_t\big(-\delta(1-\bar\theta) + x_{B,t}\,\mu_B(s_t)\big)$: the expected mismatch return borne by the cohort, i.e.\ the cash drag plus the reward for taking spread risk.
+    \item[-] $\iota_t$: the It\^o terms, i.e. covariance corrections.
+\end{itemize}
+
+\noindent The state variable is the entitlement level $P_t$ itself, so multiplying by $P_t$ gives
+\begin{equation*}
+dP_t = P_t\,\mu_P\,dt + P_t\,\sigma_{P,r}\,dW^r_t + P_t\,\sigma_{P,E}\,dW^E_t + P_t\,\sigma_{P,s}\,dW^s_t
+\end{equation*}
+The second state variable, the spread (\ref{eq:spread}), is only driven by its own Brownian motion. Written in the same form with all three Brownian motions gives
+\begin{equation*}
+ds_t = \kappa(\bar s - s_t)\,dt + 0\cdot dW^r_t + 0\cdot dW^E_t + \sigma_s\,dW^s_t
+\end{equation*}
+Stacking both SDEs yields the state space model
+\begin{equation}
+\underbrace{\begin{pmatrix} dP_t \\ ds_t \end{pmatrix}}_{dX_t}
+= \underbrace{\begin{pmatrix} P_t\,\mu_P(t, s_t, x_{B,t}) \\ \kappa(\bar s - s_t) \end{pmatrix}}_{\mu_X(t,\,X_t,\,x_{B,t})} dt
++ \underbrace{\begin{pmatrix} P_t\,(1-\beta_t)\,D_{a,t}\,\sigma_r & P_t\,\theta_{E,t}\,\sigma_E & -P_t\,\omega_t\,x_{B,t}\,\sigma_B \\ 0 & 0 & \sigma_s \end{pmatrix}}_{\sigma_X(t,\,X_t,\,x_{B,t})}
+\underbrace{\begin{pmatrix} dW^r_t \\ dW^E_t \\ dW^s_t \end{pmatrix}}_{dW_t}
+\label{eq:statespace}
+\end{equation}
+Hence, $\mu_X$ is an $n \times 1 = 2 \times 1$ vector and $\sigma_X$ an $n \times k = 2 \times 3$ matrix, in which row $i$ belongs to state variable $i$ and column $j$ to Brownian motion $j$. Both depend on the bond allocation $x_{B,t}$, which makes (\ref{eq:statespace}) a controlled state space model and the starting point of the analytical solution in Section~\ref{sec:basecase}. \\
+
+\noindent The two zeros in $\sigma_X$ state that the spread SDE is not directly affected by rate and equity shocks. However, the spread is correlated with these shocks: quadratic covariation yields $d[W^i, W^j]_t = \rho_{ij}\,dt$ with correlation matrix
+\begin{equation*}
+\Sigma = \begin{pmatrix} 1 & \rho_{Er} & \rho_{sr} \\ \rho_{Er} & 1 & \rho_{Es} \\ \rho_{sr} & \rho_{Es} & 1 \end{pmatrix}.
+\end{equation*}
+
+\noindent The duration $D_{a,t}$ is evaluated on a reference curve and is therefore a deterministic function of time. Hence, the short rate $r_t$ is not a state variable. As seen in the pension entitlement dynamics, its level cancels in $P_t = F_t/a_t$, and only its shock $dW^r_t$ remains for a cohort that is not fully protected ($\beta_t < 1$). Only the spread risk $W^s_t$ is controlled, through the bond allocation $x_{B,t}$. The rate risk $W^r_t$ and the equity risk $W^E_t$ enter through the fund's policy parameters $\beta_t$ and $\theta_{E,t}$, which are taken as given.
+
+\subsubsection{Model summary} \label{sec:modelsummary}
+Summarizing, the pension fund chooses the bond allocation $x_{B,t}$ of the overlay to earn the protection return during the life-cycle. The cash allocation follows from the budget constraint, and the swap notional from matching the overlay duration to the annuity duration. The resulting stochastic optimization problem can be defined as follows:
+\begin{equation}
+\begin{aligned}
+  \max_{\{x_{B,t}\}_{t\in[0,\bar T)}} \quad & \mathbb{E}\!\left[\int_T^{\bar T} e^{-\rho(t-T)} \frac{P_t^{1-\gamma}}{1-\gamma} \, dt \right] \\
+  \text{subject to} \quad
+  & \frac{dP_t}{P_t} = -(1-\beta_t)\,dR^L_t + \theta_{E,t}\big(\mu_E\,dt + \sigma_E\,dW^E_t\big) + \omega_t\,dR^M_t + \iota_t\,dt, && \text{(entitlement, \eqref{eq:entitlement})} \\
+  & dR^L_t = -D_{a,t}\,\sigma_r\big(\lambda_r\,dt + dW^r_t\big), && \text{(protection return, \eqref{eq:da})} \\
+  & dR^M_t = \big(-\delta(1-\bar\theta) + x_{B,t}\,\mu_B(s_t)\big)\,dt - x_{B,t}\,\sigma_B\,dW^s_t, && \text{(mismatch return, \eqref{eq:mismatch_compact})} \\
+  & ds_t = \kappa(\bar s - s_t)\,dt + \sigma_s\,dW^s_t, && \text{(spread, \eqref{eq:spread})} \\
+  & \theta_{E,t} = \omega_t\,\bar\theta, && \text{(risky exposure)} \\
+  & \textstyle\bar\theta + \sum_{i \in \{C,B\}} x_{i,t} = 1, && \text{(budget constraint, \eqref{eq:budgetfund})} \\
+  & x_{B,t}\,D_B + x_{\mathrm{sw},t}\,D_{\mathrm{sw}} = D_{a,t}, && \text{(duration match)} \\
+  & 0 \le x_{B,t} \le \min\big(1 - \bar\theta, \overline{SL}/D_s\big), \qquad t \in [0,\bar T). && \text{(admissible set, \eqref{eq:admissible})}
+\end{aligned}
+\label{eq:model_summary}
+\end{equation}
+The state of the problem at time $t$ consists of the entitlement $P_t$ and the spread $s_t$. The protection return $dR^L_t$ only enters the entitlement dynamics if the cohort is not fully protected ($\beta_t < 1$), or if rate shocks are correlated with the return portfolio ($\rho_{Er} \neq 0$) or with the spread ($\rho_{sr} \neq 0$). \\
+
+\noindent In the remainder of this chapter, two cases of the model are distinguished, including the methods to solve them. Section~\ref{sec:basecase} defines the simplified base model, and Section~\ref{sec:generalcase} defines the general model. This already lengthy chapter closes with the data section (Section~\ref{sec:data}), in which the mean reversion of swap spreads and the historical cash drag are explored, followed by the parameter settings and an explication of the stochastic processes.
+
+\subsection{The base case model} \label{sec:basecase}
+\subsubsection{Definition: assumptions and state space model}
+% In the base case ($\beta=\omega=1$, $\theta_E=0$, and spread shocks uncorrelated with the RTS), the entitlement only moves through the mismatch ($dP_t/P_t = dR^M_t$) and entitlement is constant after retirement. The problem then reduces to a single trade-off: a certain cash drag $-\delta$ when holding only cash and swaps, versus a spread position with expected reward $s_t+\delta+D_s\kappa(s_t-\bar s)$ and volatility $D_s\sigma_s$ per unit of bonds.\\
+
+%  \noindent For a fully protected cohort without risky portfolio ($\beta_t = 1$, $\theta_{E,t} = 0$), the first two columns of $\sigma_X$ vanish and the model reduces to $k = 1$ source of risk.\\
+
+% \noindent cohort over time bears the whole mismatch. \\
+
+% \cite{BrennanXia2002} state that analytical solution cannot be obtained when constraints are present. However, in this base case, the terms relevant for borrowing constraint ($\theta_E$) and spread limit do not take part in the optimization problem. Hence, the base case can be solved numerically using HJB. following \citep{bovenberg2014}...\\
+
+% \noindent $\omega_t = \mathbbm{1}_{\{t<T\}}$\\
+
+% \noindent Additionally, pension benefit is assumed to be constant throughout the payout phase. This could be interpreted as the flexible premium scheme (FPR) under Wtp, where a participant can choose between fixed or variable payments after retirement. With a fixed entitlement, the capital is not invested further. These simplifying model assumptions are implemented to isolate the trade-off between cash-drag and spread risk. The analytical, i.e. closed-form, solution to this base-case model then serves as a benchmark for the full FPA-setting under the SPR contract which is adopted later on and solved numerically.
+
+
+\subsection{The general case model} \label{sec:generalcase}
+\subsubsection{Definition: assumptions and state space model}
+
+% \subsection{Merton's lifecycle model with mismatch risk, extension: variable benefits, \& penalizing negative mismatch}
+
+% While the above model formulation and derivation is already quite comprehensive, it misses two key aspects: optimizing the overlay for various cohorts with differing protection levels, and limiting negative mismatch. Both can be incorporated in the objective function. Under the indirect method, the fund holds one integrated overlay. Hence, the bond allocation $x_{B,t}$ is chosen at fund level, while the resulting mismatch is allocated to the cohorts through their shares $\omega_k$. The objective becomes
+% \begin{equation}
+%   \max_{\{\theta_{E,t}, \space x_{B,t}\}_{t\ge 0}} \ \sum_k \psi_k\,\mathbb{E}_t\!\left[\int_{T_k}^{D_k} w_{k,t}\,\frac{P_{k,t}^{1-\gamma}}{1-\gamma}\,dt\right] - \frac{1}{2}\,\mathrm{DRM}^2\big[R^M\big],
+%   \label{eq:objective_ext}
+% \end{equation}
+% where $\psi_k$ is the weight of cohort $k$, $T_k$ its retirement date, $D_k$ its maximum age and $w_{k,t} = e^{-\rho(t-T_k)}$ its discount factor. $\mathrm{DRM}$ is a downside risk measure of the yearly mismatch return of the fund.
+% % $w_{k,t} = e^{-\rho(t-T_k)}\,{}_{t-T_k}p_{x_R}$
+
+\subsection{Data} \label{sec:data}
+\subsubsection{Case study: mean-reversion of swap spreads and estimation of cash drag}
+\paragraph{A test of mean-reversion}
+% WIP
+\paragraph{How much cash does the floating leg of a swap historically drag?}
+% WIP
+\subsubsection{Parameter settings}
+% SAA: strategic allocation of the fund to the risky portfolio, e.g. \bar\theta = 0.5
+
+\subsubsection{Processes}

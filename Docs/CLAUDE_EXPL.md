@@ -639,4 +639,104 @@ _Sources: memory inbox (3 items), thesis memory files changed in the window (pro
   - Obtain the analytical (HJB) solution for the base case and the optimal $x_B$ policy (carried over).
   - Open question from the reading: what is "halfwaardetijd" (half-life) in Mehlkopf & Van Bilsen?  Answer: In an Ornstein Uhlenbeck-process, the half-life is the time it takes for an expected deviation from the long-run level to halve.
 
+### Week ending 2026-10-30
+
+_Sources: memory inbox (3 items in window), literature reading notes (updated 2026-10-28); weekly_notes.md not present; chat-history tools unavailable in this run._
+
+- **Decisions**
+  - Adds to §11 and §14 (thesis writing): notation and terminology follow **Schumacher (2020)**, stated at the start of the literature review. Cite `Schumacher2020` for notation and standard results; cite the VRM course notes (Hambel & Schweizer, key `VRM`) only for slide-specific material.
+- **Progress**
+  - Writing: `Refs.bib` entries added for Brennan & Xia (2002, *JF*), Mehlkopf & Van Bilsen (2020, Netspar Brief 19) plus its background document, and the VRM course notes (key `VRM`).
+  - Literature (adds to §11): continued **Heijmans (2025)**, §3.2 (numerical optimisation). It cites Cocco et al. (2005), Carroll (2006) and Koijen et al. (2010) for backward induction, a state-space grid with interpolation, and Gauss–Hermite quadrature. Frank's angle vs Heijmans: he models only the pension entitlement and adds mismatch risk, where Heijmans adds inflation risk.
+  - Code / meetings: nothing new logged this week.
+- **Cardano input**
+  - No answers to §10 questions found this week.
+- **Next steps**
+  - Before the numerical derivation, check Cocco et al. (2005), Carroll (2006) and Koijen et al. (2010).
+  - Open questions on Heijmans §3.2: intuition of backward induction / grid + interpolation / Gauss–Hermite quadrature; whether the Brownian motions are standard after the Cholesky step; proof of eq. 3.19 (App. A.1), i.e. where the $\sqrt{2}$ goes and how the weights are set.
+  - Carried over: analytical (HJB) solution for the base case and the optimal $x_B$ policy.
+
+### Week ending 2026-11-06
+
+_Sources: memory inbox (24 items in window), literature reading notes (updated 2026-11-03); weekly_notes.md not present; chat-history tools unavailable in this run._
+
+- **Decisions**
+  - Thesis structure (supersedes the chapter-5 numbering used in earlier entries): the model is now **chapter 2**. §2.2 is the full model build-out (general $\beta$, $\theta_E$, $\omega_t$). Base and general case definitions and their solution methods go in separate subsections after it.
+  - Objective (adds to the HJB step in §5): a utility integral over the payout phase $[68, 88]$ of the benefit $B_t = P_t$, with time-preference weights. $\mathbb{E}$ in the problem statement is conditional on the known initial state (no $t=0$ subscript); $\mathbb{E}_t$ is kept for the value function. With $x_B = 0$ after retirement, the integral reduces exactly to terminal utility at 68, so the closed form still applies.
+  - Deterministic death at age 88 (survival probabilities 1, no mortality credits).
+  - **Special case** = no spread risk after 68 and constant entitlement $P_T$ from 68 to 88, solved in closed form ($\omega_t = \mathbb{1}\{t<T\}$). **General case** = spread risk and variable benefit after 68, solved numerically.
+  - Term structure (adds to §6.3): stated directly as **Ho–Lee** (parallel level factor), not Vasicek. $Q$ for bond pricing, Girsanov to $P$; $dR^L = -D_a \sigma_\ell(\lambda_\ell\,dt + dW^\ell)$. The Sharpe-ratio, no-arbitrage and sign-of-$\lambda$ remarks are dropped. The variance of the integrated Brownian increments, $\sigma_r^2(u-t)^3/3$, is derived in a footnote and used in $A(t,u)$.
+- **Progress**
+  - Code: the base base case notebook covers policies 1 and 2, with the certainty equivalent and a CE-equivalent mismatch; allocation timing is now non-anticipative. The CE cell uses the benefit-stream objective (horizon to age 88, payout ages 68–87, CE normalised by the sum of the weights). The IndexError came from the simulation horizon still ending at 68.
+  - Writing: §2.2.1 (term structure, Ho–Lee bond and annuity-factor dynamics, protection return) is considered complete in thesis v9. It contains the full Itô derivation on $Z_t(u) = f(t, r_t)$, and the annuity return is a value-weighted average of bond returns plus a payout term.
+  - Literature (adds to §11): finished **Heijmans (2025)**. It adopts the DC framing and follows the tactic Merton → add risk → Wtp interpretation → numerical DP → validate against the analytical solution. Started **Bonenkamp et al. (2026)**, "Macro-economische aspecten van de Wtp" (Netspar Industry Paper 2026-21, ch. 11), and added it to `Refs.bib`.
+- **Cardano input**
+  - No answers to §10 questions found this week.
+- **Next steps**
+  - Fix §2.2.2–2.2.10: time-dependent $\beta_t$, $\theta_{E,t}$, $\omega_t$; the benefit rule and payout cancellation; explicit Itô covariation terms; $\rho_{Er}$, $\rho_{sr}$, $\rho_{Es}$; $\mu_B$ and $\sigma_B$; the integral objective with the benefit CE; the admissible set; a model summary including the spread SDE. Frank writes the state-space and durations subsections himself (PV-weighted time to payment, continuous compounding).
+  - Base-case calibration from Bonenkamp et al. (2026): a protection-return schedule of 20% up to age 40, rising linearly to 100% at 68. The excess-return schedule goes from 125% up to 40 to 40% at 68 (legal cap 150%).
+  - Ask Heijmans how he implemented "projected return = DNB RTS". Later: add contribution dynamics and vary the correlations (e.g. equity–mismatch).
+
+### Week ending 2026-11-13
+
+_Sources: memory inbox (8 items in window), literature reading notes (updated 2026-11-10); weekly_notes.md not present; chat-history tools unavailable. Run late on 2026-11-17 because the scheduled Friday run did not happen (laptop closed); covers 2026-11-07 to 2026-11-13._
+
+- **Decisions**
+  - Objective (corrects the 2026-11-06 entry): the integrand is the benefit stream $P_t$, not $P_T$. Report eqs. (20)–(21) still show $P_T$ and need correcting.
+  - Control set: the objective is maximised over $\{x_{B,t}\}_{t\in[0,D)}$ within an admissible set $\mathcal{A}$, so the overlay is also controlled during the payout phase.
+  - Numbering: in thesis v11 the state-space section is §3.2.8, so the model chapter is now numbered 3 (was 2 in v9).
+- **Progress**
+  - Slides: slide 6 (model) of the Thesis_update deck updated to thesis v10. It shows the integral objective from $T$ to $D$ with time preference $\rho$, the $dR^L$ SDE, time-varying $\beta_t$, $\theta_{E,t}$, $\omega_t$ in the entitlement SDE, an extended symbol legend and "$D_a$: TBD" under modelling choices. It was later updated for the new control set.
+  - Writing: motivation passage on overlay design, giving three reasons why a negative mismatch is problematic.
+  - Model / state space (§3.2.8): the switch-trade derivation of $\mu_B$ and $\sigma_B$ is unchanged under Ho–Lee. The full model has $n = 2$ state variables $(P_t, s_t)$ and $k = 3$ sources of risk $(W^r, W^E, W^s)$, reducing to $k = 1$ in the base case. This requires $D_a$ on a reference curve.
+  - Literature (adds to §11): finished **Bonenkamp et al. (2026)**. Intro material: the three-pillar framing, the World Bank and Mercer criteria, and the welfare effects of Wtp. Chart idea: life-cycle entitlement on the left, normalised welfare on the right. Open: whether to model partner pension and the solidarity reserve (leaning towards leaving the reserve out), and whether DNB's P-scenario set is useful.
+  - Paper reading is paused; the focus is on model development in Overleaf.
+- **Cardano input**
+  - No answers to §10 questions found this week.
+- **Next steps**
+  - Write §3.2.8 (state space) from the switch-trade derivation, in the course's state-space form.
+  - Fix eqs. (20)–(21) ($P_T \to P_t$) and decide $D_a$ (reference curve).
+  - Carried over: the remaining model subsections and asking Heijmans how he implemented "projected return = DNB RTS".
+
+### Week ending 2026-11-21
+
+_Sources: memory inbox (21 items in window), literature-review notes (updated 2026-11-19); weekly_notes.md not present; chat-history tools unavailable in this run. Covers 2026-11-14 to 2026-11-21 (scheduled Friday run executed on Saturday)._
+
+- **Decisions**
+  - Literature review (adds to §11 and §14): written as a reference work (naslagwerk). The Wtp section focuses on the SPR contract and the indirect method of the protection return; the QF theory follows Hambel & Schweizer (Ho–Lee from Ho & Lee 1986 and Hull 2022); the Merton section follows Heijmans (2025).
+  - QF theory subsection: 16 definitions, placed before financial instruments, in four subsubsections (Modelling uncertainty, Describing the financial market, Pricing, Preferences). It includes the self-financing portfolio, which allows explicit benefit outflows and underpins the $F_t$ and $P_t$ return SDEs.
+  - Financial instruments get general definitions only (MMF and constant-maturity bond with general SDEs; receiver swap high-level). Whether the overlay-hedging section is dropped and duration moved to instruments is still open; the HJB and numerical-theory sections stay open.
+- **Progress**
+  - State space (adds to §6.4–6.5): complete model drafted. $\mu_P$ and $\sigma_P$ are read off from $dP_t/P_t$ and stacked with the spread SDE into $\mu_X$ ($2\times1$) and $\sigma_X$ ($2\times3$); correlations sit in a separate matrix $\Sigma$ of $(W^r, W^E, W^s)$; Itô terms are kept as one term $\iota_t\,dt$. The rate term $(1-\beta_t)D_a\sigma_r\lambda_r$ in $\mu_P$ is interpreted as unhedged rate exposure times the market price of rate risk.
+  - Durations (adds to §6.2): section drafted. It gives the first-order Taylor definition, a general fixed-cash-flow instrument on the RTS plus z-spread, $D_a$, $D_B = D_s$, $D_{sw}$, and a closed form for constant-maturity par instruments on a flat reference curve, $D = (1-e^{-ny})/(1-e^{-y})$. Footnote and citations (Brooks & Livingston 1992; Tuckman & Serrat 2022; Hull; Luenberger) prepared. The receiver swap is treated as a fixed-coupon bond minus an FRN, giving $dR^{sw} = (D_{sw}/D_a)\,dR^L$.
+  - Writing: first full LaTeX draft of the QF theory subsection (16 labelled definitions with linking text; Milstein mentioned but not used).
+  - Literature (adds to §11): read the Achmea IM series "Dynamische renteafdekking" (parts 1–3): mean reversion as a precondition, AR(1) $\phi$ test, cohort bands, collateral as the binding constraint.
+- **Cardano input**
+  - No answers to §10 questions found this week.
+- **Next steps**
+  - Notebook: use continuous-compounding durations ($D_s$, $D_B$, $D_{sw}$ constant on the reference curve; $D_a$ per age), with $\sigma_s$ in the same spread convention.
+  - Check bib keys and placeholder labels in the QF draft; write the remaining literature-review sections; then trim the model chapter and refer back to the definitions.
+  - Possible extensions: rate-level-dependent hedging per cohort within a band; pension contributions (inflows) in a later version.
+
+### Week ending 2026-12-02
+
+_Sources: memory inbox (33 items in window), thesis-proposal and literature-review notes (updated 2026-11-25, overlapping the inbox); weekly_notes.md not present; chat-history tools unavailable in this run. Covers 2026-11-22 to 2026-12-02 (run on a Wednesday)._
+
+- **Decisions**
+  - Thesis structure (supersedes the 2026-11-13 numbering note): the model is now Chapter 4. It only builds the model, defines the two cases and holds the data/case studies; the analytical base-case derivation moves to the Results chapter. The switch-return derivation stays in the state-space section and the duration derivation stays in 4.1.8. Section 3.2 (history of life-cycle modelling) is left out for now.
+  - Model assumptions (adds to §6.2): the UFR assumption (iii) in 4.1.3 is dropped and replaced by a footnote to (ii) (DNB RTS beyond 50y is extrapolated from market 30y/50y rates, so it moves with parallel shifts). $D_B = D_s$ and $D_{sw}$ are constants on the reference curve (par-bond closed form); $D_{a,t}$ is a deterministic path.
+  - Proposed, not yet final (adds to §6.1): $R^M = R^O - (r + R^L)$, consistent with $dR^M = dR^O - (r\,dt + dR^L)$; notation changes in Ch. 4: death time $D \to \bar T$ ($D$ reserved for duration), $m_t$ removed, CE written $P^{CE}$, new assumption that durations are deterministic on a reference curve.
+  - Introduction: at most 1.25 pages, high level, few references, no Wtp/FTK terminology (left to Chapters 2 and 3).
+- **Progress**
+  - Writing: QF theory subsection finalised; financial instruments subsection drafted (stock as GBM, MMF, duration, constant-maturity bond, receiver swap, Euribor); 3.1 (setting under Wtp: FTK vs Wtp table, LDI, $R^L$, $R^O$, $R^M$); 3.2 drafted (later parked); literature overview table updated; introduction drafted and polished; 2.1 opening polished; 2.5 (research question) rewritten in the structure of the BAOR thesis; a spread-risk footnote added to 2.4. The thesis spread $s_t$ = bond yield − swap rate has the opposite sign of the market "swap spread" convention.
+  - Per-section review of Ch. 4 against Chs. 1–3: duplicated definitions are replaced by references, and $\mu_B$, $\sigma_B$ and the switch trade move into the spread-dynamics section.
+  - Thesis v19 (Chs. 1–4) got a final consistency, grammar and reference check. Citations sourced (CRRA choice; Mehlkopf & Van Bilsen 2020 checked for the intro claims and the term premium); refs.bib cross-checked (missing §3.2 entries; Hull key case mismatch found).
+  - Meetings/contact: update email to Johan (first since early October) with thesis v14 and the updated Thesis_update deck.
+- **Cardano input**
+  - No answers to §10 questions found this window.
+- **Next steps**
+  - Apply the v19 fixes (compile error, typo, $m_t$ / $\omega_t$ in 4.1.2, the convexity sentence in 4.1.8, the RQ wording, intro figure and outline), then send v19 to Johan and Roel.
+  - Add the missing bib entries, labels and cross-references; decide $\theta_E$ in the overlay budget constraint, the $\beta_t D_a$ duration target and $\omega$ in the base case.
+  - Build the intro chart from Bloomberg/DNB data (stylised cohort under 0/50/100% protection, or rate-shock loss by protection level and age).
+
 <!-- weekly-log:end -->
