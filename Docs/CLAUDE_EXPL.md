@@ -739,4 +739,253 @@ _Sources: memory inbox (33 items in window), thesis-proposal and literature-revi
   - Add the missing bib entries, labels and cross-references; decide $\theta_E$ in the overlay budget constraint, the $\beta_t D_a$ duration target and $\omega$ in the base case.
   - Build the intro chart from Bloomberg/DNB data (stylised cohort under 0/50/100% protection, or rate-shock loss by protection level and age).
 
+### Week ending 2026-12-11
+
+_Sources: memory inbox (23 items in window, plus 6 items dated 2026-12-02 that were logged after the previous run), thesis-proposal and literature-review notes (updated 2026-12-09, overlapping the inbox); weekly_notes.md not present; chat-history tools unavailable in this run. Covers 2026-12-03 to 2026-12-11._
+
+- **Decisions**
+  - Fund budget (adds to §6.5; logged 2026-12-02 after the previous run and resolves its open $\theta_E$ point): the fund holds a fraction $\bar\theta$ in the risky portfolio (value set in the data section), the rest in the overlay, so $\bar\theta + x_C + x_B = 1$; the cohort's excess-return allocation is $\omega_t$ and its equity exposure $\theta_{E,t} = \omega_t\bar\theta$. This gives cash drag $-\delta(1-\bar\theta)$ in the mismatch, $x_B \le 1-\bar\theta$ in the admissible set and policy 2 $= \delta(1-\bar\theta)/(s+\delta)$; $\mu_B$, $\sigma_B$ unchanged; base case ($\bar\theta = 0$) unaffected. The $\beta_t D_a$ duration-target point is parked.
+  - Numerical method (adds to §5): $P_t$ scales out by CRRA homotheticity, $V = \frac{P^{1-\gamma}}{1-\gamma}G_t(s)$, so $s_t$ is the only (exogenous) state and LSMC is unnecessary. Method: backward induction on a 1-D $s$-grid with Gauss–Hermite quadrature (exact OU transition, same shock in $s'$ and the mismatch return), grid search over $x_B$ within the admissible set, CE-scaled linear interpolation of $G$.
+  - No pension contributions for now (they would need a 2-D $(P, s)$ grid). Theory backbone for HJB and numerics: Tilburg QFAS ALM course (Schweizer, based on Munk), cited as `schweizerALM`; the student summary is not cited.
+  - Notation in 3.5/3.6: $V_t$ wealth, $J$ value function, $\rho$ time preference, $\Psi_j$ continuation value; HJB in the form $\rho J = \sup\{\dots\}$; the hedging-demand definition moves to 3.5.
+  - Frank codes the numerical procedure himself; coding help only on request, in a separate chat.
+- **Progress**
+  - Writing: Ch. 4 updated for $\bar\theta$ (new eq:budgetfund; the overlay return must carry $r\,dt$ on all fund capital); $dR^O$ written per instrument; duration matching in eq. (41) clarified as per risk factor (rate duration matched to $D_a$, spread duration $x_B D_s$ left as mismatch risk). Literature sections 3.5 (Bellman, HJB, Merton fraction, myopic + intertemporal hedging demand, $(n+2)$-fund separation) and 3.6 (backward induction, grid + interpolation, Gauss–Hermite, LSMC described but not used, final algorithm) drafted in LaTeX, about 4 pages each.
+  - Supervisors: review version of the thesis sent on 2026-12-03, with a high-level Excalidraw storyline overview. Rationale for assumption (iii) prepared for their questions (durations on a fixed reference curve keep $r_t$ out of the state space; Ho–Lee supplies the factor loading, so duration = Macaulay).
+  - Literature: finished the ALM course summary; HJB source shortlist (Kim & Omberg 1996 closed form; Korn & Kraft 2004, Honda & Kamimura 2011; Wachter 2002, Liu 2007; Pham 2009 / Björk 2020; Denault et al. 2017). Bib entries prepared for van Bilsen & Mantilla Garcia (2026) and the annuity-factor definition (Potter van Loon & Alserda 2025, p. 31); refs.bib reformatted to one house style.
+- **Cardano input**
+  - No answers to §10 questions found this week; supervisor feedback on the review version is pending.
+- **Next steps**
+  - Implement the backward induction; validate the unconstrained run against the Kim–Omberg closed form, then run an out-of-sample forward simulation.
+  - Add `schweizerALM` (verify details) and optional `judd1998` to refs.bib, add `\label{sec:basecaseanalytical}`, delete the commented hedging-demand definition in 3.3.4, validate the kim1996/judd1998 keys, check which Munk edition the course uses.
+
+---
+
+## 17. Heijmans (2025) code review and numerical handover (17 Dec 2026)
+
+_Source: Frank's review of the local Heijmans repository `MasterThesis`, the Heijmans (2025) thesis,
+Frank's thesis draft v24, and the discussion of 15–17 Dec 2026. This is a coding and learning
+handover; it does not replace the current model specification or the weekly-log decisions above._
+
+**Purpose.** Understand and adapt the numerical ideas, not copy the repository wholesale. Frank
+wants to understand and be able to explain each step before implementing his own model. He intends to
+code the procedure himself; provide implementation help when requested. A `main()` function will act
+as the control room that calls initialization, the backward solver, forward simulation, validation and
+plotting functions. Keep the economic model, numerical routines and plotting logically separate.
+
+### 17.1 Relationship to Fulcrum
+
+Heijmans solves a life-cycle consumption and stock-investment problem, extending it with inflation and
+pension-related restrictions. The current numerical code uses financial wealth and expected inflation
+as state variables, consumption and the amount invested in stocks as decisions, and CRRA utility.
+Its basic computational sequence is:
+
+1. Set parameters, state grids, shock nodes and weights; initialize the terminal condition.
+2. Work backward over time. At each state, maximize current utility plus expected continuation value.
+3. Store the resulting value and decision rules.
+4. Simulate fresh paths forward and apply the decision rules by interpolation.
+5. Calculate summary statistics and make figures; validate against an analytical benchmark.
+
+Fulcrum's general model instead controls the overlay bond allocation $x_{B,t}$. Its entitlement is
+$P_t$, its spread state is $s_t$, and its objective is utility of the **benefit stream** over the
+payout phase. Under the draft's CRRA homotheticity assumptions, the value can be written
+$J(t,P,s)=P^{1-\gamma}G(t,s)/(1-\gamma)$, so only a one-dimensional spread grid is needed in the
+backward recursion. The draft also writes the scale factor as $g(t,s)^\gamma$; these conventions agree
+when $G=g^\gamma$. The scaling depends on the specified homogeneous dynamics and objective; revisit
+it if, for example, additive contributions are introduced. The three correlated rate, equity and
+spread shocks still enter the expectation even when $P$ scales out.
+
+**Model-specific terminal condition.** In Fulcrum's general case, benefits generate utility during
+retirement and there is no bequest motive. Set up the last payout and terminal condition consistently
+with the chosen time convention; do not copy Heijmans' assumption that remaining wealth is consumed at
+the final grid date. With no terminal utility, a terminal value of zero is natural after the last
+payout. For CRRA with $\gamma>1$, converting zero terminal utility to a finite consumption equivalent
+is problematic; treat the terminal boundary explicitly. Frank's retirement time $T$ and death time
+$\bar T$ must remain distinct.
+
+### 17.2 Files and execution flow in the Heijmans repository
+
+| File                                       | Role                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `initialization.py`                      | Parameters; asset and expected-inflation grids; Gauss–Hermite nodes and weights; initial and terminal arrays.                 |
+| `utility.py`                             | Abstract utility interface and CRRA utility / inverse utility.                                                                 |
+| `merton_numerical_improved.py`           | Numba-accelerated backward solver, forward simulation, output and plots.                                                       |
+| `merton_numerical_improved_non_numba.py` | Similar solver with decorators commented out; useful for inspection but not behaviorally identical to the accelerated version. |
+| `merton_analytical.py`                   | Analytical Merton benchmark, simulated paths and standalone plots.                                                             |
+| `requirements.txt`                       | Lists dependencies, without pinned versions.                                                                                   |
+
+Main call chain in `merton_numerical_improved.py`:
+
+```text
+main()
+  initialize_all_parameters()       # parameters + grids + terminal condition
+  loops()                           # backward through time
+    inner_loop_numba()              # each wealth and expected-inflation state
+      optimize()                    # search over decisions at one state
+        make_better_decisions()     # evaluate nearby decision pairs
+          compute_value()           # current utility + expected continuation
+            interpolate_2d()        # continuation at off-grid next states
+  simulate_lifecycle()              # apply stored policies to fresh paths
+  save arrays, plot_grids(), calculate welfare
+```
+
+The `if __name__ == "__main__": main()` guard executes the control room when the script is run
+directly, while allowing its functions to be imported without starting the entire calculation.
+`@njit` compiles supported numerical functions with Numba on first use; `@njit(parallel=True)` and
+`prange` can parallelize independent work. First get a correct, understandable small model; profile
+it and apply acceleration to bottlenecks. Compilation has an initial cost, and parallel loops must be
+checked for independence. The non-Numba file disables decorators but still imports Numba and differs
+in consumption-search logic; it is not a clean speed-only switch.
+
+### 17.3 Backward induction: what happens at one state
+
+For current state $x$ and candidate decision $a$, the Bellman step is conceptually
+
+$$
+J_t(x)=\max_{a\in\mathcal A_t(x)}
+\left\{u_t(x,a)+\beta_t\,\mathbb E\left[J_{t+1}(X_{t+1})\mid X_t=x,a_t=a\right]\right\}.
+$$
+
+The **continuation value** is the value of arriving in a possible next state and acting optimally
+thereafter. At the final period it comes from the terminal condition; at earlier periods it is the
+value computed and stored in the previous backward step. It is not a realized future return.
+
+Small deterministic example: $u(c)=\sqrt c$, final utility $J_2(w)=\sqrt w$, current wealth $w=4$,
+next wealth $w'=4-c$, no discounting, and candidate $c\in\{0,1,2,3,4\}$.
+
+| $c$ now | $u(c)$ | $w'$ | Continuation $J_2(w')$ |           Total |
+| --------: | -------: | -----: | -----------------------: | --------------: |
+|         0 |        0 |      4 |                        2 |               2 |
+|         1 |        1 |      3 |                    1.732 |           2.732 |
+|         2 |    1.414 |      2 |                    1.414 | **2.828** |
+|         3 |    1.732 |      1 |                        1 |           2.732 |
+|         4 |        2 |      0 |                        0 |               2 |
+
+Store both the best decision $c^*_1(4)=2$ and the value $J_1(4)\approx2.828$. Repeat for every
+state-grid point, then move backward to $t=0$ and use the stored $J_1$ values. With uncertainty, the
+continuation values at the different possible next states are averaged with their shock weights before
+comparing decisions.
+
+**Where in Heijmans.** `initialize_grids()` sets terminal consumption to remaining nonnegative assets
+and initializes value and consumption-equivalent arrays. `loops()` iterates backward and takes the
+next-period consumption-equivalent grid. `inner_loop_numba()` visits the current wealth and inflation
+states and stores the optimized result. `make_better_decisions()` evaluates nine local candidate
+consumption/stock combinations, and `optimize()` repeats this local search with smaller step sizes.
+This is not an exhaustive global search; validate its results and do not assume convergence to the
+global optimum. During the working phase in the current DC configuration, consumption is fixed at
+zero and current utility is zero in the solver; `main()` later constructs consumption for welfare
+calculation. Those conventions are model-specific.
+
+### 17.4 State grids, interpolation and quadrature
+
+**Three different sets should not be confused:**
+
+- **State grid:** where value and policy arrays are stored (Heijmans: wealth and expected inflation;
+  Fulcrum's scaled general case: spread $s$).
+- **Decision candidates:** controls compared at one current state (Heijmans: consumption and stock
+  amount; Fulcrum: admissible bond allocation). A finite grid search is a transparent first method;
+  refine its spacing and test the result.
+- **Shock nodes and weights:** inputs for approximating expectations for each candidate decision.
+  The number of shock dimensions need not equal the number of stored state dimensions.
+
+For each candidate control and quadrature node: compute the next state; interpolate the already
+computed next-period value representation there; take the weighted sum across shocks; add any current
+utility; compare candidate totals. Heijmans uses bilinear interpolation in wealth and expected
+inflation on a **consumption-equivalent** representation, then converts it back to utility and applies
+the remaining discount-weight sum. This is not interpolation of raw $J$. Its `interpolate_2d()` can
+extrapolate outside its grid despite the comment about clamping indices. Forward simulation uses
+SciPy's `LinearNDInterpolator`, which can return `NaN` outside the convex hull. Check boundary hits,
+extrapolation policy, `NaN`s and grid convergence explicitly.
+
+**Gauss–Hermite rule.** For $Z\sim N(0,1)$, `numpy.polynomial.hermite.hermgauss(n)` provides raw
+nodes $x_i$ and weights $w_i$ for the weight function $e^{-x^2}$. Convert them as
+
+$$
+z_i=\sqrt2\,x_i,\qquad p_i=w_i/\sqrt\pi,\qquad
+\mathbb E[f(Z)]\approx\sum_{i=1}^{n}p_i f(z_i).
+$$
+
+The nodes are roots of the degree-$n$ Hermite polynomial; the weights are selected so the quadrature
+rule integrates polynomials through degree $2n-1$ exactly under its weight function. For two standard
+normal nodes, $z_i=(-1,1)$ and $p_i=(1/2,1/2)$. These are quadrature weights, not probabilities
+that the continuous normal takes exactly those values; general nonlinear value functions are only
+approximated. Heijmans constructs the tensor product of 12 nodes in each of three dimensions,
+normalizes by $\pi^{3/2}$, and applies a Cholesky transform to produce correlated nodes. This gives
+$12^3=1,728$ combinations per candidate evaluation. `compute_value()` accumulates `value * gauss_weights[...]`. Forward Monte Carlo is separate from this quadrature-based backward expectation.
+
+Fulcrum's exact OU spread transition and entitlement-return discretization must have the **correct
+joint law**, including covariances. In particular, an exact finite-step OU innovation and the plain
+Brownian increment over that same step are generally correlated but not identical: using one identical
+standard normal for both is not automatically exact. Derive and test the joint construction for the
+chosen transition scheme. Ensure the same shock structure is used consistently across state and
+entitlement transitions; do not silently substitute independent shocks where dependence is required.
+
+### 17.5 First validation: an equity-only entitlement Merton model
+
+**Frank's intended initial check, following supervisor advice:** simplify pension entitlement to an
+equity-only model; solve the simplified control problem numerically; compare the numerical optimal
+equity exposure with the analytical Merton fraction. This is analogous to Heijmans validating the
+numerical solver against an analytical Merton case. It is a benchmark case, not a change to the
+ultimate overlay-control problem. The Kim–Omberg/base-case comparison in the 11 Dec weekly entry
+remains a later, more specific validation step.
+
+A possible benchmark, subject to confirming all assumptions in the implemented objective, is
+
+$$
+\frac{dP_t}{P_t}=\theta_t\mu_E\,dt+\theta_t\sigma_E\,dW_t^E,
+\qquad
+\theta^*=\frac{\mu_E}{\gamma\sigma_E^2}
+          =\frac{\lambda_E}{\gamma\sigma_E},\quad
+\lambda_E=\frac{\mu_E}{\sigma_E}.
+$$
+
+Here $\mu_E$ is the **expected excess return**, $\sigma_E$ the equity volatility and $\gamma$ CRRA
+risk aversion. The formula requires the matching constant-opportunity, unconstrained benchmark and a
+compatible homogeneous objective; derive it for the actual simplified formulation before asserting
+it. With $\mu_E=0.03$, $\sigma_E=0.20$, $\gamma=5$, the illustrative fraction is $0.15$. These are
+illustrative values, not empirical calibration.
+
+- In the general model $\theta_{E,t}$ is prescribed by fund policy and $x_{B,t}$ is the control.
+  For this test, **make equity exposure a decision variable** and remove the other risks / terms as
+  required by the benchmark; simply fixing equity exposure would leave nothing to optimize.
+- Match continuous vs discrete time, horizon, objective, utility, constraints and return definitions.
+  If using the retirement benefit-stream objective, implement the payout timing consistently; do not
+  silently replace it with terminal utility. A terminal-utility benchmark is also possible as a
+  separately labelled simpler test.
+- Compare policy values across times and relevant states, not only simulated path plots. Check
+  refinement of time step, decision search, quadrature and any state grid. A discrete-time numerical
+  optimum need not equal the continuous-time formula exactly at finite step size.
+- Check the entitlement transition remains meaningful for CRRA utility. For example, an Euler step
+  with normal shocks may produce nonpositive entitlement, whereas the exact solution for a constant
+  control over a step is positive. Specify and test the chosen discretization rather than hide this.
+- Passing the equity check validates only the components exercised by that simplified problem. Add
+  targeted checks for spread dynamics, interpolation, correlation, constraints, payout utility and
+  the analytical Kim–Omberg base case before relying on the full overlay solution.
+
+### 17.6 Tracing Heijmans Figures 5.1 and 5.2
+
+The current checkout no longer contains the combined analytical-versus-numerical plot. Git history
+contains a strong lead: commit `c0dedd9`, described as settings used for paper images. Inspect without
+changing the checkout:
+
+```bash
+git show c0dedd9:merton_numerical_improved.py
+```
+
+In that version, `plot_grids()` loads a saved analytical consumption array, sorts analytical and
+numerical paths, overlays their 5th, 50th and 95th percentiles and saves `Consumption_Comparison.png`
+—a close match to Figure 5.1. The analytical script generates the consumption array. The same historic
+function plots $100\,X/(F+H-C)$, where $X$ is the stock amount, $F$ financial wealth, $H$ human
+capital and $C$ consumption, corresponding to the quantity discussed for Figure 5.2. The paper
+compares its numerical level with the analytical 15% Merton fraction. The commit alone does not prove
+that these exact blocks produced the final embedded figures.
+
+**Reproducibility caveats.** The current settings include inflation and a DC setup, unlike the
+no-inflation analytical validation case; old scripts use absolute Windows paths. The plot line
+labelled `Expectation` is in fact the 50th percentile (median). The current analytical and numerical
+scripts also use different path counts / horizon settings, so do not assume their outputs can be
+combined directly or correspond path by path. Align model assumptions, time grids and scenario design
+before drawing a comparison. The input values and comments in an old commit are evidence of a past
+configuration, not proof of a verified result.
+
 <!-- weekly-log:end -->
