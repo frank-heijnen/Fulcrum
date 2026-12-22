@@ -1,0 +1,9 @@
+# Python 3.13; versions installed in the project's development environment.
+# Arrays, simulation and Gaussian quadrature
+numpy==2.5.3
+# Figures in the notebooks
+matplotlib==3.11.2
+# Numerical interpolation
+scipy==1.18.1
+# Run notebooks with the .venv interpreter in VS Code
+ipykernel==7.3.0

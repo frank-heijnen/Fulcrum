@@ -11,6 +11,21 @@ build/
 # Ignore environment files
 .env
 .env.local
+/.venv/
+
+# Ignore generated Python and Jupyter files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Keep local project context out of version control
+/CLAUDE.md
+/Docs/CLAUDE_EXPL.md
+
+# Local research data
+/Data/raw/
+/Data/processed/
 
 # Ignore log files
 *.log
@@ -20,5 +35,3 @@ build/
 .idea/
 *.swp
 
-# Ignore Git-specific files
-.git/
