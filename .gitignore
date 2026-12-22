@@ -22,6 +22,7 @@ __pycache__/
 # Keep local project context out of version control
 /CLAUDE.md
 /Docs/CLAUDE_EXPL.md
+/Docs/Papers/Claude outputs/
 
 # Local research data
 /Data/raw/

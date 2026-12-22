@@ -1,4 +1,5 @@
 # Fulcrum
+
 Optimizing the interest rate overlay of an LDI portfolio under the Wet toekomst pensioenen. The protection return owed to each cohort is theoretical, but must be earned with real instruments. Treated as a portfolio optimization problem, extending the Merton model apart from equity risk with mismatch (i.e. cash drag & spread) risk.
 
 ## Setup
@@ -18,10 +19,8 @@ Open the repository in VS Code with the Python and Jupyter extensions installed.
 
 ## Code structure
 
+- `Data/`: Bloomberg and alternative data sources for calibrating swap spread process and determination of historical cash drag
+- `Docs/`: academic papers, Excel thesis planning, Powerpoint thesis (most recent) update
 - `Model/Utility_functions.py`: CRRA utility and inverse utility.
 - `Model/Numerical_methods.py`: numerical helper functions and the backward-induction solver.
 - `Output/`: notebooks for parameters, experiments, validation and figures.
-
-The helper modules are being developed alongside the Merton benchmark notebook. Keep model parameters explicit in function arguments and keep plotting in the notebooks.
-
-The local virtual environment, generated Python/Jupyter files, project context files and local research data are excluded by `.gitignore`.
